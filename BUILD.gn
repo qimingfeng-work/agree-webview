@@ -58,17 +58,11 @@ android_library("draw_fn_impl_java") {
     "java/src/agree/webkit/MyDrawFunctor.java"
   ]
   srcjar_deps = [ ":draw_fn_impl_jni_headers" ]
-  # M119 的 @JNINamespace/@NativeMethods 在 //base:jni_java（独立 target，
-  # 不在 base_java 里）；生成的 MyDrawFunctorJni.java 引用
-  # org.chromium.build.annotations.CheckDiscard（//build/android:build_java）
-  # 与 org.jni_zero.JniStaticTestMocker（//third_party/jni_zero:test_mocker_java，
-  # M119 的 jni_zero 只有 test_mocker_java / native_library_loaded_status_java，
-  # 没有 M126+ 的 jni_zero_java）。
+  # M138 的 @JNINamespace/@NativeMethods 注解在 //third_party/jni_zero:jni_zero_java。
   deps = [
     "//base:base_java",
-    "//base:jni_java",
     "//build/android:build_java",
-    "//third_party/jni_zero:test_mocker_java",
+    "//third_party/jni_zero:jni_zero_java",
   ]
 }
 
@@ -140,7 +134,7 @@ android_library("webkit_glue_java") {
     "//third_party/androidx:androidx_annotation_annotation_java",
     "//third_party/android_deps:com_android_support_support_annotations_java",
     "//base:base_java",
-    "//base:jni_java",  # MyDrawFunctor 的 @JNINamespace/@NativeMethods（M119 独立 target）
+    "//third_party/jni_zero:jni_zero_java",
   ]
 
 

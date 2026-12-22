@@ -1,0 +1,202 @@
+diff --git a/android_webview/BUILD.gn b/android_webview/BUILD.gn
+index 71ec5609c4..bf3a04d3ee 100644
+--- a/android_webview/BUILD.gn
++++ b/android_webview/BUILD.gn
+@@ -1226,10 +1226,42 @@ group("android_webview") {
+ }
+ 
+ # The shared library used by standalone WebView.
++# ==============================================================================
++# agree 定制：draw fn（GL / Vulkan functor）的 native 实现。
++#   MyDrawFunctor.java 通过 @JNINamespace("draw_fn") 声明 native 方法；
++#   agree 仓库整体拷到 src/android_webview/agree/，draw_functor.cc 里的 include
++#   写死了 "android_webview/agree/java/src/draw_fn/xxx.h"，
++#   jni 头写死 "android_webview/agree/draw_fn_impl_jni_headers/MyDrawFunctor_jni.h"。
++# ==============================================================================
++source_set("agree_draw_fn_native") {
++  sources = [
++    "agree/java/src/draw_fn/allocator.cc",
++    "agree/java/src/draw_fn/allocator.h",
++    "agree/java/src/draw_fn/draw_functor.cc",
++    "agree/java/src/draw_fn/draw_functor.h",
++    "agree/java/src/draw_fn/overlays_manager.cc",
++    "agree/java/src/draw_fn/overlays_manager.h",
++  ]
++
++  deps = [
++    # MyDrawFunctor_jni.h 的来源
++    "//android_webview/agree:draw_fn_impl_jni_headers",
++    # android_webview/public/browser/draw_fn.h
++    "//android_webview/public",
++    "//base",
++    "//gpu/vulkan",
++    "//gpu/vulkan/init",
++    "//skia",
++    "//ui/gl",
++  ]
++}
++
+ template("libwebviewchromium_tmpl") {
+   shared_library_with_jni(target_name) {
+     forward_variables_from(invoker, "*")
+     deps = [
++      # agree 定制：draw fn 的 native 实现（GL/Vulkan functor）。
++      ":agree_draw_fn_native",
+       ":android_webview",
+       "//android_webview/lib:webview_entry_point",
+     ]
+@@ -1245,7 +1277,8 @@ template("libwebviewchromium_tmpl") {
+     # because our native dependencies don't match 1:1 to our Java dependencies,
+     # so there are some Chrome-only native dependencies that sneak into WebView.
+     # To fix, we can just remove any uncalled Java->Native methods.
+-    remove_uncalled_jni = true
++    # agree 定制：关闭，避免 MyDrawFunctor 的 JNI 符号被静默剥离。
++    remove_uncalled_jni = false
+ 
+     if (!(defined(testonly) && testonly)) {
+       configs -= [ "//build/config/compiler:thinlto_optimize_default" ]
+diff --git a/android_webview/glue/BUILD.gn b/android_webview/glue/BUILD.gn
+index 1a0a3b67a3..9f14d93046 100644
+--- a/android_webview/glue/BUILD.gn
++++ b/android_webview/glue/BUILD.gn
+@@ -14,6 +14,7 @@ android_library("glue_java") {
+     "//android_webview:browser_java",
+     "//android_webview:common_java",
+     "//android_webview:resources",
++    "//android_webview/agree:webkit_glue_java",
+     "//android_webview/support_library/boundary_interfaces:boundary_interface_java",
+     "//android_webview/support_library/callback:callback_java",
+     "//base:base_java",
+diff --git a/android_webview/support_library/BUILD.gn b/android_webview/support_library/BUILD.gn
+index 0153701a04..013412fc9b 100644
+--- a/android_webview/support_library/BUILD.gn
++++ b/android_webview/support_library/BUILD.gn
+@@ -46,6 +46,7 @@ android_library("support_lib_glue_java") {
+     "//android_webview:browser_java",
+     "//android_webview:common_java",
+     "//android_webview:common_platform_services_java",
++    "//android_webview/agree:webkit_glue_java",
+     "//android_webview/glue:glue_java",
+     "//android_webview/support_library/boundary_interfaces:boundary_interface_java",
+     "//android_webview/support_library/callback:callback_java",
+diff --git a/android_webview/support_library/boundary_interfaces/BUILD.gn b/android_webview/support_library/boundary_interfaces/BUILD.gn
+index 6880553ce2..4f71cf7d22 100644
+--- a/android_webview/support_library/boundary_interfaces/BUILD.gn
++++ b/android_webview/support_library/boundary_interfaces/BUILD.gn
+@@ -61,7 +61,12 @@ android_library("boundary_interface_java") {
+   # build when we mirror this into AndroidX. We are only permitted to depend on
+   # core Android classes and other AndroidX classes (must be in the androidx.*
+   # package name).
++  # agree: patch 把 ProfileBoundaryInterface 等的 import 改成 agree.webkit.*
++  # （CookieManager/WebStorage/WebResourceResponse/ServiceWorkerController/
++  # GeolocationPermissions 等），这些类由 agree 的 webkit_glue_java 提供，
++  # 必须加进 deps，否则 javac 报 symbol not found。
+   deps = [
++    "//android_webview/agree:webkit_glue_java",
+     "//third_party/android_deps:org_jspecify_jspecify_java",
+     "//third_party/androidx:androidx_annotation_annotation_java",
+     "//third_party/androidx:androidx_core_core_java",
+diff --git a/android_webview/support_library/callback/BUILD.gn b/android_webview/support_library/callback/BUILD.gn
+index 2da145c9bf..e5a80044c7 100644
+--- a/android_webview/support_library/callback/BUILD.gn
++++ b/android_webview/support_library/callback/BUILD.gn
+@@ -14,6 +14,7 @@ android_library("callback_java") {
+ 
+   deps = [
+     "//android_webview:browser_java",
++    "//android_webview/agree:webkit_glue_java",
+     "//android_webview/support_library/boundary_interfaces:boundary_interface_java",
+     "//base:base_java",
+     "//third_party/androidx:androidx_annotation_annotation_java",
+diff --git a/build/android/gyp/dist_aar.py b/build/android/gyp/dist_aar.py
+index 097312f6ae..91fdad4032 100755
+--- a/build/android/gyp/dist_aar.py
++++ b/build/android/gyp/dist_aar.py
+@@ -87,6 +87,13 @@ def main(args):
+                       'ABI must be specified.')
+   parser.add_argument('--abi',
+                       help='ABI (e.g. armeabi-v7a) for native libraries.')
++  parser.add_argument(
++      '--abi-mapping',
++      default='',
++      help='GN list of "path/to/lib.so=abi-name" pairs, used to place each '
++      'native library under its own jni/<abi> directory in the AAR. '
++      'Libraries listed here take precedence over --abi; libraries not '
++      'listed fall back to --abi.')
+   parser.add_argument(
+       '--jar-excluded-globs',
+       help='GN-list of globs for paths to exclude in jar.')
+@@ -102,7 +109,7 @@ def main(args):
+ 
+   options = parser.parse_args(args)
+ 
+-  if options.native_libraries and not options.abi:
++  if options.native_libraries and not options.abi and not options.abi_mapping:
+     parser.error('You must provide --abi if you have native libs')
+ 
+   options.jars = action_helpers.parse_gn_list(options.jars)
+@@ -113,6 +120,17 @@ def main(args):
+       options.proguard_configs)
+   options.native_libraries = action_helpers.parse_gn_list(
+       options.native_libraries)
++
++  # Parse --abi-mapping into {path: abi}. Entries are "path=abi" strings.
++  # Used to place each native library into its own jni/<abi>/ directory so a
++  # single AAR can carry several ABIs (arm64-v8a + armeabi-v7a).
++  abi_mapping = {}
++  for entry in action_helpers.parse_gn_list(options.abi_mapping or ''):
++    if '=' not in entry:
++      parser.error('--abi-mapping entries must look like "lib.so=abi-name", '
++                   'got: %s' % entry)
++    lib_path, _, abi = entry.rpartition('=')
++    abi_mapping[os.path.normpath(lib_path)] = abi
+   options.jar_excluded_globs = action_helpers.parse_gn_list(
+       options.jar_excluded_globs)
+   options.jar_included_globs = action_helpers.parse_gn_list(
+@@ -158,9 +176,14 @@ def main(args):
+ 
+         for native_library in options.native_libraries:
+           libname = os.path.basename(native_library)
++          abi = abi_mapping.get(os.path.normpath(native_library)) or \
++              options.abi
++          if not abi:
++            parser.error(
++                'Native library %s has no ABI: pass --abi or list it in '
++                '--abi-mapping.' % native_library)
+           zip_helpers.add_to_zip_hermetic(z,
+-                                          os.path.join('jni', options.abi,
+-                                                       libname),
++                                          os.path.join('jni', abi, libname),
+                                           src_path=native_library)
+     except:
+       os.unlink(staging_file.name)
+diff --git a/build/config/android/rules.gni b/build/config/android/rules.gni
+index 05f947f426..14e82ce712 100644
+--- a/build/config/android/rules.gni
++++ b/build/config/android/rules.gni
+@@ -1756,10 +1756,21 @@ if (!is_robolectric && enable_java_templates) {
+         _rebased_native_libraries =
+             rebase_path(invoker.native_libraries, root_build_dir)
+ 
+-        args += [
+-          "--native-libraries=$_rebased_native_libraries",
+-          "--abi=$android_app_abi",
+-        ]
++        args += [ "--native-libraries=$_rebased_native_libraries" ]
++        if (defined(invoker.abi_mapping) && invoker.abi_mapping != []) {
++          # Multi-ABI: abi_mapping is a list of scopes
++          #   [ { lib = "path/to/lib.so", abi = "arm64-v8a" }, ... ]
++          # Each library gets its own jni/<abi>/ directory in the AAR.
++          _abi_mapping = invoker.abi_mapping
++          _rebased_abi_mapping = []
++          foreach(_e, _abi_mapping) {
++            _rebased_abi_mapping +=
++                [ rebase_path(_e.lib, root_build_dir) + "=" + _e.abi ]
++          }
++          args += [ "--abi-mapping=$_rebased_abi_mapping" ]
++        } else {
++          args += [ "--abi=$android_app_abi" ]
++        }
+       }
+       if (defined(invoker.jar_excluded_patterns)) {
+         args += [ "--jar-excluded-globs=${invoker.jar_excluded_patterns}" ]

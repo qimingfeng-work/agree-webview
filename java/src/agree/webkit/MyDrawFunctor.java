@@ -7,8 +7,8 @@ package agree.webkit;
 import android.os.Build;
 import android.view.Surface;
 
-import org.chromium.base.annotations.JNINamespace;
-import org.chromium.base.annotations.NativeMethods;
+import org.jni_zero.JNINamespace;
+import org.jni_zero.NativeMethods;
 
 @JNINamespace("draw_fn")
 public class MyDrawFunctor {

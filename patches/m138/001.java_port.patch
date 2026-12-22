@@ -1,0 +1,2326 @@
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/AndroidXProcessGlobalConfig.java b/android_webview/glue/java/src/com/android/webview/chromium/AndroidXProcessGlobalConfig.java
+index 319b21275c..42c32f929e 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/AndroidXProcessGlobalConfig.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/AndroidXProcessGlobalConfig.java
+@@ -39,13 +39,13 @@ public final class AndroidXProcessGlobalConfig {
+             Object configValue = entry.getValue();
+             switch (entry.getKey()) {
+                 case ProcessGlobalConfigConstants.DATA_DIRECTORY_SUFFIX:
+-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++                    if (Build.VERSION.SDK_INT >= 28) {
+                         throw new RuntimeException(
+                                 "AndroidXProcessGlobalConfig map should not have value set for "
+                                         + "key: "
+                                         + entry.getKey()
+                                         + " in SDK version >= "
+-                                        + Build.VERSION_CODES.P);
++                                        + 28);
+                     }
+                     if (!(configValue instanceof String)) {
+                         throw new RuntimeException(
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/ApiImplementationLogger.java b/android_webview/glue/java/src/com/android/webview/chromium/ApiImplementationLogger.java
+index ca09be13f7..94d468de02 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/ApiImplementationLogger.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/ApiImplementationLogger.java
+@@ -4,8 +4,8 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.WebChromeClient;
+-import android.webkit.WebViewClient;
++import agree.webkit.WebChromeClient;
++import agree.webkit.WebViewClient;
+ 
+ import androidx.annotation.IntDef;
+ import androidx.annotation.NonNull;
+@@ -29,7 +29,7 @@ public final class ApiImplementationLogger {
+     private static final String TAG = "ApiImplLogger";
+ 
+     /**
+-     * Enumeration of all overridable methods in {@link android.webkit.WebViewClient}.
++     * Enumeration of all overridable methods in {@link agree.webkit.WebViewClient}.
+      *
+      * <p>These values are logged to UMA, and should never be changed or reused.
+      *
+@@ -104,87 +104,87 @@ public final class ApiImplementationLogger {
+     public static @WebViewClientMethod int toWebViewClientMethodEnum(@NonNull Method method) {
+         //noinspection EnhancedSwitchMigration
+         switch (method.toString()) {
+-            case "public boolean android.webkit.WebViewClient.shouldOverrideUrlLoading("
+-                    + "android.webkit.WebView,java.lang.String)":
++            case "public boolean agree.webkit.WebViewClient.shouldOverrideUrlLoading("
++                    + "agree.webkit.WebView,java.lang.String)":
+                 return WebViewClientMethod.SHOULDOVERRIDEURLLOADING_WEBVIEW_STRING;
+-            case "public boolean android.webkit.WebViewClient.shouldOverrideUrlLoading("
+-                    + "android.webkit.WebView,android.webkit.WebResourceRequest)":
++            case "public boolean agree.webkit.WebViewClient.shouldOverrideUrlLoading("
++                    + "agree.webkit.WebView,agree.webkit.WebResourceRequest)":
+                 return WebViewClientMethod.SHOULDOVERRIDEURLLOADING_WEBVIEW_WEBRESOURCEREQUEST;
+-            case "public void android.webkit.WebViewClient.onPageStarted("
+-                    + "android.webkit.WebView,java.lang.String,android.graphics.Bitmap)":
++            case "public void agree.webkit.WebViewClient.onPageStarted("
++                    + "agree.webkit.WebView,java.lang.String,android.graphics.Bitmap)":
+                 return WebViewClientMethod.ONPAGESTARTED_WEBVIEW_STRING_BITMAP;
+-            case "public void android.webkit.WebViewClient.onPageFinished("
+-                    + "android.webkit.WebView,java.lang.String)":
++            case "public void agree.webkit.WebViewClient.onPageFinished("
++                    + "agree.webkit.WebView,java.lang.String)":
+                 return WebViewClientMethod.ONPAGEFINISHED_WEBVIEW_STRING;
+-            case "public void android.webkit.WebViewClient.onLoadResource("
+-                    + "android.webkit.WebView,java.lang.String)":
++            case "public void agree.webkit.WebViewClient.onLoadResource("
++                    + "agree.webkit.WebView,java.lang.String)":
+                 return WebViewClientMethod.ONLOADRESOURCE_WEBVIEW_STRING;
+-            case "public void android.webkit.WebViewClient.onPageCommitVisible("
+-                    + "android.webkit.WebView,java.lang.String)":
++            case "public void agree.webkit.WebViewClient.onPageCommitVisible("
++                    + "agree.webkit.WebView,java.lang.String)":
+                 return WebViewClientMethod.ONPAGECOMMITVISIBLE_WEBVIEW_STRING;
+-            case "public android.webkit.WebResourceResponse"
+-                    + " android.webkit.WebViewClient.shouldInterceptRequest("
+-                    + "android.webkit.WebView,java.lang.String)":
++            case "public agree.webkit.WebResourceResponse"
++                    + " agree.webkit.WebViewClient.shouldInterceptRequest("
++                    + "agree.webkit.WebView,java.lang.String)":
+                 return WebViewClientMethod.SHOULDINTERCEPTREQUEST_WEBVIEW_STRING;
+-            case "public android.webkit.WebResourceResponse"
+-                    + " android.webkit.WebViewClient.shouldInterceptRequest("
+-                    + "android.webkit.WebView,android.webkit.WebResourceRequest)":
++            case "public agree.webkit.WebResourceResponse"
++                    + " agree.webkit.WebViewClient.shouldInterceptRequest("
++                    + "agree.webkit.WebView,agree.webkit.WebResourceRequest)":
+                 return WebViewClientMethod.SHOULDINTERCEPTREQUEST_WEBVIEW_WEBRESOURCEREQUEST;
+-            case "public void android.webkit.WebViewClient.onTooManyRedirects("
+-                    + "android.webkit.WebView,android.os.Message,android.os.Message)":
++            case "public void agree.webkit.WebViewClient.onTooManyRedirects("
++                    + "agree.webkit.WebView,android.os.Message,android.os.Message)":
+                 return WebViewClientMethod.ONTOOMANYREDIRECTS_WEBVIEW_MESSAGE_MESSAGE;
+-            case "public void android.webkit.WebViewClient.onReceivedError("
+-                    + "android.webkit.WebView,int,java.lang.String,java.lang.String)":
++            case "public void agree.webkit.WebViewClient.onReceivedError("
++                    + "agree.webkit.WebView,int,java.lang.String,java.lang.String)":
+                 return WebViewClientMethod.ONRECEIVEDERROR_WEBVIEW_INT_STRING_STRING;
+-            case "public void android.webkit.WebViewClient.onReceivedError("
+-                    + "android.webkit.WebView,android.webkit.WebResourceRequest,"
+-                    + "android.webkit.WebResourceError)":
++            case "public void agree.webkit.WebViewClient.onReceivedError("
++                    + "agree.webkit.WebView,agree.webkit.WebResourceRequest,"
++                    + "agree.webkit.WebResourceError)":
+                 return WebViewClientMethod
+                         .ONRECEIVEDERROR_WEBVIEW_WEBRESOURCEREQUEST_WEBRESOURCEERROR;
+-            case "public void android.webkit.WebViewClient.onReceivedHttpError("
+-                    + "android.webkit.WebView,android.webkit.WebResourceRequest,"
+-                    + "android.webkit.WebResourceResponse)":
++            case "public void agree.webkit.WebViewClient.onReceivedHttpError("
++                    + "agree.webkit.WebView,agree.webkit.WebResourceRequest,"
++                    + "agree.webkit.WebResourceResponse)":
+                 return WebViewClientMethod
+                         .ONRECEIVEDHTTPERROR_WEBVIEW_WEBRESOURCEREQUEST_WEBRESOURCERESPONSE;
+-            case "public void android.webkit.WebViewClient.onFormResubmission("
+-                    + "android.webkit.WebView,android.os.Message,android.os.Message)":
++            case "public void agree.webkit.WebViewClient.onFormResubmission("
++                    + "agree.webkit.WebView,android.os.Message,android.os.Message)":
+                 return WebViewClientMethod.ONFORMRESUBMISSION_WEBVIEW_MESSAGE_MESSAGE;
+-            case "public void android.webkit.WebViewClient.doUpdateVisitedHistory("
+-                    + "android.webkit.WebView,java.lang.String,boolean)":
++            case "public void agree.webkit.WebViewClient.doUpdateVisitedHistory("
++                    + "agree.webkit.WebView,java.lang.String,boolean)":
+                 return WebViewClientMethod.DOUPDATEVISITEDHISTORY_WEBVIEW_STRING_BOOLEAN;
+-            case "public void android.webkit.WebViewClient.onReceivedSslError("
+-                    + "android.webkit.WebView,android.webkit.SslErrorHandler,"
++            case "public void agree.webkit.WebViewClient.onReceivedSslError("
++                    + "agree.webkit.WebView,agree.webkit.SslErrorHandler,"
+                     + "android.net.http.SslError)":
+                 return WebViewClientMethod.ONRECEIVEDSSLERROR_WEBVIEW_SSLERRORHANDLER_SSLERROR;
+-            case "public void android.webkit.WebViewClient.onReceivedClientCertRequest("
+-                    + "android.webkit.WebView,android.webkit.ClientCertRequest)":
++            case "public void agree.webkit.WebViewClient.onReceivedClientCertRequest("
++                    + "agree.webkit.WebView,agree.webkit.ClientCertRequest)":
+                 return WebViewClientMethod.ONRECEIVEDCLIENTCERTREQUEST_WEBVIEW_CLIENTCERTREQUEST;
+-            case "public void android.webkit.WebViewClient.onReceivedHttpAuthRequest("
+-                    + "android.webkit.WebView,android.webkit.HttpAuthHandler,"
++            case "public void agree.webkit.WebViewClient.onReceivedHttpAuthRequest("
++                    + "agree.webkit.WebView,agree.webkit.HttpAuthHandler,"
+                     + "java.lang.String,java.lang.String)":
+                 return WebViewClientMethod
+                         .ONRECEIVEDHTTPAUTHREQUEST_WEBVIEW_HTTPAUTHHANDLER_STRING_STRING;
+-            case "public boolean android.webkit.WebViewClient.shouldOverrideKeyEvent("
+-                    + "android.webkit.WebView,android.view.KeyEvent)":
++            case "public boolean agree.webkit.WebViewClient.shouldOverrideKeyEvent("
++                    + "agree.webkit.WebView,android.view.KeyEvent)":
+                 return WebViewClientMethod.SHOULDOVERRIDEKEYEVENT_WEBVIEW_KEYEVENT;
+-            case "public void android.webkit.WebViewClient.onUnhandledKeyEvent("
+-                    + "android.webkit.WebView,android.view.KeyEvent)":
++            case "public void agree.webkit.WebViewClient.onUnhandledKeyEvent("
++                    + "agree.webkit.WebView,android.view.KeyEvent)":
+                 return WebViewClientMethod.ONUNHANDLEDKEYEVENT_WEBVIEW_KEYEVENT;
+-            case "public void android.webkit.WebViewClient.onUnhandledInputEvent("
+-                    + "android.webkit.WebView,android.view.InputEvent)":
++            case "public void agree.webkit.WebViewClient.onUnhandledInputEvent("
++                    + "agree.webkit.WebView,android.view.InputEvent)":
+                 return WebViewClientMethod.ONUNHANDLEDINPUTEVENT_WEBVIEW_INPUTEVENT;
+-            case "public void android.webkit.WebViewClient.onScaleChanged("
+-                    + "android.webkit.WebView,float,float)":
++            case "public void agree.webkit.WebViewClient.onScaleChanged("
++                    + "agree.webkit.WebView,float,float)":
+                 return WebViewClientMethod.ONSCALECHANGED_WEBVIEW_FLOAT_FLOAT;
+-            case "public void android.webkit.WebViewClient.onReceivedLoginRequest("
+-                    + "android.webkit.WebView,java.lang.String,java.lang.String,java.lang.String)":
++            case "public void agree.webkit.WebViewClient.onReceivedLoginRequest("
++                    + "agree.webkit.WebView,java.lang.String,java.lang.String,java.lang.String)":
+                 return WebViewClientMethod.ONRECEIVEDLOGINREQUEST_WEBVIEW_STRING_STRING_STRING;
+-            case "public boolean android.webkit.WebViewClient.onRenderProcessGone("
+-                    + "android.webkit.WebView,android.webkit.RenderProcessGoneDetail)":
++            case "public boolean agree.webkit.WebViewClient.onRenderProcessGone("
++                    + "agree.webkit.WebView,agree.webkit.RenderProcessGoneDetail)":
+                 return WebViewClientMethod.ONRENDERPROCESSGONE_WEBVIEW_RENDERPROCESSGONEDETAIL;
+-            case "public void android.webkit.WebViewClient.onSafeBrowsingHit("
+-                    + "android.webkit.WebView,android.webkit.WebResourceRequest,int,"
+-                    + "android.webkit.SafeBrowsingResponse)":
++            case "public void agree.webkit.WebViewClient.onSafeBrowsingHit("
++                    + "agree.webkit.WebView,agree.webkit.WebResourceRequest,int,"
++                    + "agree.webkit.SafeBrowsingResponse)":
+                 return WebViewClientMethod
+                         .ONSAFEBROWSINGHIT_WEBVIEW_WEBRESOURCEREQUEST_INT_SAFEBROWSINGRESPONSE;
+             default:
+@@ -240,7 +240,7 @@ public final class ApiImplementationLogger {
+     }
+ 
+     /**
+-     * Enumeration of all overridable methods in {@link android.webkit.WebChromeClient}.
++     * Enumeration of all overridable methods in {@link agree.webkit.WebChromeClient}.
+      *
+      * <p>These values are logged to UMA, and should never be changed or reused.
+      *
+@@ -325,97 +325,97 @@ public final class ApiImplementationLogger {
+     public static @WebChromeClientMethod int toWebChromeClientMethodEnum(@NonNull Method method) {
+         //noinspection EnhancedSwitchMigration
+         switch (method.toString()) {
+-            case "public void android.webkit.WebChromeClient.onProgressChanged("
+-                    + "android.webkit.WebView,int)":
++            case "public void agree.webkit.WebChromeClient.onProgressChanged("
++                    + "agree.webkit.WebView,int)":
+                 return WebChromeClientMethod.ONPROGRESSCHANGED_WEBVIEW_INT;
+-            case "public void android.webkit.WebChromeClient.onReceivedTitle("
+-                    + "android.webkit.WebView,java.lang.String)":
++            case "public void agree.webkit.WebChromeClient.onReceivedTitle("
++                    + "agree.webkit.WebView,java.lang.String)":
+                 return WebChromeClientMethod.ONRECEIVEDTITLE_WEBVIEW_STRING;
+-            case "public void android.webkit.WebChromeClient.onReceivedIcon("
+-                    + "android.webkit.WebView,android.graphics.Bitmap)":
++            case "public void agree.webkit.WebChromeClient.onReceivedIcon("
++                    + "agree.webkit.WebView,android.graphics.Bitmap)":
+                 return WebChromeClientMethod.ONRECEIVEDICON_WEBVIEW_BITMAP;
+-            case "public void android.webkit.WebChromeClient.onReceivedTouchIconUrl("
+-                    + "android.webkit.WebView,java.lang.String,boolean)":
++            case "public void agree.webkit.WebChromeClient.onReceivedTouchIconUrl("
++                    + "agree.webkit.WebView,java.lang.String,boolean)":
+                 return WebChromeClientMethod.ONRECEIVEDTOUCHICONURL_WEBVIEW_STRING_BOOLEAN;
+-            case "public void android.webkit.WebChromeClient.onShowCustomView("
+-                    + "android.view.View,android.webkit.WebChromeClient$CustomViewCallback)":
++            case "public void agree.webkit.WebChromeClient.onShowCustomView("
++                    + "android.view.View,agree.webkit.WebChromeClient$CustomViewCallback)":
+                 return WebChromeClientMethod.ONSHOWCUSTOMVIEW_VIEW_CUSTOMVIEWCALLBACK;
+-            case "public void android.webkit.WebChromeClient.onShowCustomView("
+-                    + "android.view.View,int,android.webkit.WebChromeClient$CustomViewCallback)":
++            case "public void agree.webkit.WebChromeClient.onShowCustomView("
++                    + "android.view.View,int,agree.webkit.WebChromeClient$CustomViewCallback)":
+                 return WebChromeClientMethod.ONSHOWCUSTOMVIEW_VIEW_INT_CUSTOMVIEWCALLBACK;
+-            case "public void" + " android.webkit.WebChromeClient.onHideCustomView()":
++            case "public void" + " agree.webkit.WebChromeClient.onHideCustomView()":
+                 return WebChromeClientMethod.ONHIDECUSTOMVIEW;
+-            case "public boolean android.webkit.WebChromeClient.onCreateWindow("
+-                    + "android.webkit.WebView,boolean,boolean,android.os.Message)":
++            case "public boolean agree.webkit.WebChromeClient.onCreateWindow("
++                    + "agree.webkit.WebView,boolean,boolean,android.os.Message)":
+                 return WebChromeClientMethod.ONCREATEWINDOW_WEBVIEW_BOOLEAN_BOOLEAN_MESSAGE;
+-            case "public void android.webkit.WebChromeClient.onRequestFocus("
+-                    + "android.webkit.WebView)":
++            case "public void agree.webkit.WebChromeClient.onRequestFocus("
++                    + "agree.webkit.WebView)":
+                 return WebChromeClientMethod.ONREQUESTFOCUS_WEBVIEW;
+-            case "public void android.webkit.WebChromeClient.onCloseWindow("
+-                    + "android.webkit.WebView)":
++            case "public void agree.webkit.WebChromeClient.onCloseWindow("
++                    + "agree.webkit.WebView)":
+                 return WebChromeClientMethod.ONCLOSEWINDOW_WEBVIEW;
+-            case "public boolean android.webkit.WebChromeClient.onJsAlert("
+-                    + "android.webkit.WebView,java.lang.String,java.lang.String,"
+-                    + "android.webkit.JsResult)":
++            case "public boolean agree.webkit.WebChromeClient.onJsAlert("
++                    + "agree.webkit.WebView,java.lang.String,java.lang.String,"
++                    + "agree.webkit.JsResult)":
+                 return WebChromeClientMethod.ONJSALERT_WEBVIEW_STRING_STRING_JSRESULT;
+-            case "public boolean android.webkit.WebChromeClient.onJsConfirm("
+-                    + "android.webkit.WebView,java.lang.String,java.lang.String,"
+-                    + "android.webkit.JsResult)":
++            case "public boolean agree.webkit.WebChromeClient.onJsConfirm("
++                    + "agree.webkit.WebView,java.lang.String,java.lang.String,"
++                    + "agree.webkit.JsResult)":
+                 return WebChromeClientMethod.ONJSCONFIRM_WEBVIEW_STRING_STRING_JSRESULT;
+-            case "public boolean android.webkit.WebChromeClient.onJsPrompt("
+-                    + "android.webkit.WebView,java.lang.String,java.lang.String,java.lang.String,"
+-                    + "android.webkit.JsPromptResult)":
++            case "public boolean agree.webkit.WebChromeClient.onJsPrompt("
++                    + "agree.webkit.WebView,java.lang.String,java.lang.String,java.lang.String,"
++                    + "agree.webkit.JsPromptResult)":
+                 return WebChromeClientMethod.ONJSPROMPT_WEBVIEW_STRING_STRING_STRING_JSPROMPTRESULT;
+-            case "public boolean android.webkit.WebChromeClient.onJsBeforeUnload("
+-                    + "android.webkit.WebView,java.lang.String,java.lang.String,"
+-                    + "android.webkit.JsResult)":
++            case "public boolean agree.webkit.WebChromeClient.onJsBeforeUnload("
++                    + "agree.webkit.WebView,java.lang.String,java.lang.String,"
++                    + "agree.webkit.JsResult)":
+                 return WebChromeClientMethod.ONJSBEFOREUNLOAD_WEBVIEW_STRING_STRING_JSRESULT;
+-            case "public void android.webkit.WebChromeClient.onExceededDatabaseQuota("
++            case "public void agree.webkit.WebChromeClient.onExceededDatabaseQuota("
+                     + "java.lang.String,java.lang.String,long,long,long,"
+-                    + "android.webkit.WebStorage$QuotaUpdater)":
++                    + "agree.webkit.WebStorage$QuotaUpdater)":
+                 return WebChromeClientMethod
+                         .ONEXCEEDEDDATABASEQUOTA_STRING_STRING_LONG_LONG_LONG_QUOTAUPDATER;
+-            case "public void android.webkit.WebChromeClient.onReachedMaxAppCacheSize("
+-                    + "long,long,android.webkit.WebStorage$QuotaUpdater)":
++            case "public void agree.webkit.WebChromeClient.onReachedMaxAppCacheSize("
++                    + "long,long,agree.webkit.WebStorage$QuotaUpdater)":
+                 return WebChromeClientMethod.ONREACHEDMAXAPPCACHESIZE_LONG_LONG_QUOTAUPDATER;
+-            case "public void android.webkit.WebChromeClient.onGeolocationPermissionsShowPrompt("
+-                    + "java.lang.String,android.webkit.GeolocationPermissions$Callback)":
++            case "public void agree.webkit.WebChromeClient.onGeolocationPermissionsShowPrompt("
++                    + "java.lang.String,agree.webkit.GeolocationPermissions$Callback)":
+                 return WebChromeClientMethod.ONGEOLOCATIONPERMISSIONSSHOWPROMPT_STRING_CALLBACK;
+             case "public void"
+-                    + " android.webkit.WebChromeClient.onGeolocationPermissionsHidePrompt()":
++                    + " agree.webkit.WebChromeClient.onGeolocationPermissionsHidePrompt()":
+                 return WebChromeClientMethod.ONGEOLOCATIONPERMISSIONSHIDEPROMPT;
+-            case "public void android.webkit.WebChromeClient.onPermissionRequest("
+-                    + "android.webkit.PermissionRequest)":
++            case "public void agree.webkit.WebChromeClient.onPermissionRequest("
++                    + "agree.webkit.PermissionRequest)":
+                 return WebChromeClientMethod.ONPERMISSIONREQUEST_PERMISSIONREQUEST;
+-            case "public void android.webkit.WebChromeClient.onPermissionRequestCanceled("
+-                    + "android.webkit.PermissionRequest)":
++            case "public void agree.webkit.WebChromeClient.onPermissionRequestCanceled("
++                    + "agree.webkit.PermissionRequest)":
+                 return WebChromeClientMethod.ONPERMISSIONREQUESTCANCELED_PERMISSIONREQUEST;
+-            case "public boolean" + " android.webkit.WebChromeClient.onJsTimeout()":
++            case "public boolean" + " agree.webkit.WebChromeClient.onJsTimeout()":
+                 return WebChromeClientMethod.ONJSTIMEOUT;
+-            case "public void android.webkit.WebChromeClient.onConsoleMessage("
++            case "public void agree.webkit.WebChromeClient.onConsoleMessage("
+                     + "java.lang.String,int,java.lang.String)":
+                 return WebChromeClientMethod.ONCONSOLEMESSAGE_STRING_INT_STRING;
+-            case "public boolean android.webkit.WebChromeClient.onConsoleMessage("
+-                    + "android.webkit.ConsoleMessage)":
++            case "public boolean agree.webkit.WebChromeClient.onConsoleMessage("
++                    + "agree.webkit.ConsoleMessage)":
+                 return WebChromeClientMethod.ONCONSOLEMESSAGE_CONSOLEMESSAGE;
+             case "public android.graphics.Bitmap"
+-                    + " android.webkit.WebChromeClient.getDefaultVideoPoster()":
++                    + " agree.webkit.WebChromeClient.getDefaultVideoPoster()":
+                 return WebChromeClientMethod.GETDEFAULTVIDEOPOSTER;
+             case "public android.view.View"
+-                    + " android.webkit.WebChromeClient.getVideoLoadingProgressView()":
++                    + " agree.webkit.WebChromeClient.getVideoLoadingProgressView()":
+                 return WebChromeClientMethod.GETVIDEOLOADINGPROGRESSVIEW;
+-            case "public void android.webkit.WebChromeClient.getVisitedHistory("
+-                    + "android.webkit.ValueCallback)":
++            case "public void agree.webkit.WebChromeClient.getVisitedHistory("
++                    + "agree.webkit.ValueCallback)":
+                 return WebChromeClientMethod.GETVISITEDHISTORY_VALUECALLBACK;
+-            case "public boolean android.webkit.WebChromeClient.onShowFileChooser("
+-                    + "android.webkit.WebView,android.webkit.ValueCallback,"
+-                    + "android.webkit.WebChromeClient$FileChooserParams)":
++            case "public boolean agree.webkit.WebChromeClient.onShowFileChooser("
++                    + "agree.webkit.WebView,agree.webkit.ValueCallback,"
++                    + "agree.webkit.WebChromeClient$FileChooserParams)":
+                 return WebChromeClientMethod
+                         .ONSHOWFILECHOOSER_WEBVIEW_VALUECALLBACK_FILECHOOSERPARAMS;
+-            case "public void android.webkit.WebChromeClient.openFileChooser("
+-                    + "android.webkit.ValueCallback,java.lang.String,java.lang.String)":
++            case "public void agree.webkit.WebChromeClient.openFileChooser("
++                    + "agree.webkit.ValueCallback,java.lang.String,java.lang.String)":
+                 return WebChromeClientMethod.OPENFILECHOOSER_VALUECALLBACK_STRING_STRING;
+-            case "public void android.webkit.WebChromeClient.setupAutoFill(android.os.Message)":
++            case "public void agree.webkit.WebChromeClient.setupAutoFill(android.os.Message)":
+                 return WebChromeClientMethod.SETUPAUTOFILL_MESSAGE;
+             default:
+                 return WebChromeClientMethod.UNKNOWN;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/CallbackConverter.java b/android_webview/glue/java/src/com/android/webview/chromium/CallbackConverter.java
+index a2a0f7feb4..e947d862ed 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/CallbackConverter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/CallbackConverter.java
+@@ -4,13 +4,13 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.ValueCallback;
++import agree.webkit.ValueCallback;
+ 
+ import org.chromium.android_webview.common.Lifetime;
+ import org.chromium.base.Callback;
+ 
+ /**
+- * Utility class for converting a {@link android.webkit.ValueCallback} into a
++ * Utility class for converting a {@link agree.webkit.ValueCallback} into a
+  * {@link org.chromium.base.Callback}.
+  */
+ @Lifetime.Singleton
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/ContentSettingsAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/ContentSettingsAdapter.java
+index 31a2083046..7be8d04498 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/ContentSettingsAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/ContentSettingsAdapter.java
+@@ -5,11 +5,11 @@
+ package com.android.webview.chromium;
+ 
+ import android.annotation.SuppressLint;
+-import android.webkit.WebSettings;
+-import android.webkit.WebSettings.LayoutAlgorithm;
+-import android.webkit.WebSettings.PluginState;
+-import android.webkit.WebSettings.RenderPriority;
+-import android.webkit.WebSettings.ZoomDensity;
++import agree.webkit.WebSettings;
++import agree.webkit.WebSettings.LayoutAlgorithm;
++import agree.webkit.WebSettings.PluginState;
++import agree.webkit.WebSettings.RenderPriority;
++import agree.webkit.WebSettings.ZoomDensity;
+ 
+ import com.android.webview.chromium.WebViewChromium.ApiCall;
+ 
+@@ -19,11 +19,11 @@ import org.chromium.base.Log;
+ import org.chromium.base.TraceEvent;
+ 
+ /**
+- * Type adaptation layer between {@link android.webkit.WebSettings} and
++ * Type adaptation layer between {@link agree.webkit.WebSettings} and
+  * {@link org.chromium.android_webview.AwSettings}.
+  */
+ @SuppressWarnings({"deprecation", "NoSynchronizedMethodCheck"})
+-public class ContentSettingsAdapter extends android.webkit.WebSettings {
++public class ContentSettingsAdapter extends agree.webkit.WebSettings {
+     private static final String TAG = "WebSettings";
+     private final AwSettings mAwSettings;
+     private PluginState mPluginState = PluginState.OFF;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/CookieManagerAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/CookieManagerAdapter.java
+index 90d343c511..121d578c6b 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/CookieManagerAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/CookieManagerAdapter.java
+@@ -4,9 +4,9 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.CookieManager;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebView;
++import agree.webkit.CookieManager;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebView;
+ 
+ import com.android.webview.chromium.WebViewChromium.ApiCall;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/DrawGLFunctor.java b/android_webview/glue/java/src/com/android/webview/chromium/DrawGLFunctor.java
+index 331628e1cb..8bbe660354 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/DrawGLFunctor.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/DrawGLFunctor.java
+@@ -6,7 +6,7 @@ package com.android.webview.chromium;
+ 
+ import android.graphics.Canvas;
+ import android.view.View;
+-import android.webkit.WebViewDelegate;
++import android.webkit.WebViewDelegateWrapper;
+ 
+ import org.chromium.android_webview.AwContents;
+ import org.chromium.build.annotations.UsedByReflection;
+@@ -18,10 +18,10 @@ import org.chromium.build.annotations.UsedByReflection;
+  */
+ class DrawGLFunctor implements AwContents.NativeDrawGLFunctor {
+     // Pointer to native side instance
+-    private final WebViewDelegate mWebViewDelegate;
++    private final WebViewDelegateWrapper mWebViewDelegate;
+     private long mNativeDrawGLFunctor;
+ 
+-    public DrawGLFunctor(long viewContext, WebViewDelegate webViewDelegate) {
++    public DrawGLFunctor(long viewContext, WebViewDelegateWrapper webViewDelegate) {
+         mNativeDrawGLFunctor = nativeCreateGLFunctor(viewContext);
+         mWebViewDelegate = webViewDelegate;
+     }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/GeolocationPermissionsAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/GeolocationPermissionsAdapter.java
+index f2e2ba9a06..06128fd65f 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/GeolocationPermissionsAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/GeolocationPermissionsAdapter.java
+@@ -4,8 +4,8 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.ValueCallback;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.ValueCallback;
+ 
+ import com.android.webview.chromium.WebViewChromium.ApiCall;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForOMR1.java b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForOMR1.java
+index b5854c7f3c..1678615de5 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForOMR1.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForOMR1.java
+@@ -5,8 +5,8 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.WebView;
+-import android.webkit.WebViewClient;
++import agree.webkit.WebView;
++import agree.webkit.WebViewClient;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -21,7 +21,7 @@ import org.chromium.base.Callback;
+  * in base/, for reasons such as using system APIs or instantiating an adapter class that is
+  * specific to glue layer.
+  */
+-@RequiresApi(Build.VERSION_CODES.O_MR1)
++@RequiresApi(27)
+ public final class GlueApiHelperForOMR1 {
+     private GlueApiHelperForOMR1() {}
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForP.java b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForP.java
+index 76782e6231..f7c0796abb 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForP.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForP.java
+@@ -5,8 +5,8 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.TracingController;
+-import android.webkit.WebViewDelegate;
++import agree.webkit.TracingController;
++import android.webkit.WebViewDelegateWrapper;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -17,7 +17,7 @@ import androidx.annotation.RequiresApi;
+  * in base/, for reasons such as using system APIs or instantiating an adapter class that is
+  * specific to glue layer.
+  */
+-@RequiresApi(Build.VERSION_CODES.P)
++@RequiresApi(28)
+ public final class GlueApiHelperForP {
+     private GlueApiHelperForP() {}
+ 
+@@ -33,7 +33,7 @@ public final class GlueApiHelperForP {
+                         awInit.getRunQueue(), awInit.getAwTracingController()));
+     }
+ 
+-    public static String getDataDirectorySuffix(WebViewDelegate webViewDelegate) {
++    public static String getDataDirectorySuffix(WebViewDelegateWrapper webViewDelegate) {
+         return webViewDelegate.getDataDirectorySuffix();
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForQ.java b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForQ.java
+index b3de3fbfe5..6578834564 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForQ.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForQ.java
+@@ -5,8 +5,8 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.WebViewRenderProcess;
+-import android.webkit.WebViewRenderProcessClient;
++import agree.webkit.WebViewRenderProcess;
++import agree.webkit.WebViewRenderProcessClient;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -21,7 +21,7 @@ import java.util.concurrent.Executor;
+  * in base/, for reasons such as using system APIs or instantiating an adapter class that is
+  * specific to glue layer.
+  */
+-@RequiresApi(Build.VERSION_CODES.Q)
++@RequiresApi(29)
+ public final class GlueApiHelperForQ {
+     private GlueApiHelperForQ() {}
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForR.java b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForR.java
+index 65ac73e527..18cf1ab6a4 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForR.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/GlueApiHelperForR.java
+@@ -5,7 +5,7 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.PacProcessor;
++import agree.webkit.PacProcessor;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -16,7 +16,7 @@ import androidx.annotation.RequiresApi;
+  * in base/, for reasons such as using system APIs or instantiating an adapter class that is
+  * specific to glue layer.
+  */
+-@RequiresApi(Build.VERSION_CODES.R)
++@RequiresApi(30)
+ public final class GlueApiHelperForR {
+     private GlueApiHelperForR() {}
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/PacProcessorImpl.java b/android_webview/glue/java/src/com/android/webview/chromium/PacProcessorImpl.java
+index c7f7fa8c4b..f1ab99bfbf 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/PacProcessorImpl.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/PacProcessorImpl.java
+@@ -6,14 +6,14 @@ package com.android.webview.chromium;
+ 
+ import android.net.Network;
+ import android.os.Build;
+-import android.webkit.PacProcessor;
++import agree.webkit.PacProcessor;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+ import org.chromium.android_webview.AwPacProcessor;
+ import org.chromium.base.library_loader.LibraryLoader;
+ 
+-@RequiresApi(Build.VERSION_CODES.P)
++@RequiresApi(28)
+ final class PacProcessorImpl implements PacProcessor {
+     static {
+         LibraryLoader.getInstance().ensureInitialized();
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/Profile.java b/android_webview/glue/java/src/com/android/webview/chromium/Profile.java
+index b7b9b15856..c3b8f1ca4a 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/Profile.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/Profile.java
+@@ -4,10 +4,10 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.CookieManager;
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.ServiceWorkerController;
+-import android.webkit.WebStorage;
++import agree.webkit.CookieManager;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.ServiceWorkerController;
++import agree.webkit.WebStorage;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/SafeBrowsingResponseAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/SafeBrowsingResponseAdapter.java
+index ecf2be7514..699ca5f7b1 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/SafeBrowsingResponseAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/SafeBrowsingResponseAdapter.java
+@@ -6,7 +6,7 @@ package com.android.webview.chromium;
+ 
+ import android.annotation.SuppressLint;
+ import android.os.Build;
+-import android.webkit.SafeBrowsingResponse;
++import agree.webkit.SafeBrowsingResponse;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -18,7 +18,7 @@ import org.chromium.base.Callback;
+ // TODO(ntfschr): remove @SuppressLint once lint uses 27 for targetSdk (this is needed to
+ // subclass SafeBrowsingResponse)
+ @SuppressLint({"Override"})
+-@RequiresApi(Build.VERSION_CODES.O_MR1)
++@RequiresApi(27)
+ public class SafeBrowsingResponseAdapter extends SafeBrowsingResponse {
+     private final Callback<AwSafeBrowsingResponse> mCallback;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerClientAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerClientAdapter.java
+index 584326f8b4..e42cb72e44 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerClientAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerClientAdapter.java
+@@ -4,8 +4,8 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.ServiceWorkerClient;
+-import android.webkit.WebResourceResponse;
++import agree.webkit.ServiceWorkerClient;
++import agree.webkit.WebResourceResponse;
+ 
+ import org.chromium.android_webview.AwServiceWorkerClient;
+ import org.chromium.android_webview.AwWebResourceRequest;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerControllerAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerControllerAdapter.java
+index c0d53514a7..44589b0550 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerControllerAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerControllerAdapter.java
+@@ -4,9 +4,9 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.ServiceWorkerClient;
+-import android.webkit.ServiceWorkerController;
+-import android.webkit.ServiceWorkerWebSettings;
++import agree.webkit.ServiceWorkerClient;
++import agree.webkit.ServiceWorkerController;
++import agree.webkit.ServiceWorkerWebSettings;
+ 
+ import androidx.annotation.Nullable;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerSettingsAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerSettingsAdapter.java
+index 64a45c3bf9..92b6f614d8 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerSettingsAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/ServiceWorkerSettingsAdapter.java
+@@ -7,11 +7,11 @@ package com.android.webview.chromium;
+ import org.chromium.android_webview.AwServiceWorkerSettings;
+ 
+ /**
+- * Type adaptation layer between {@link android.webkit.ServiceWorkerWebSettings}
++ * Type adaptation layer between {@link agree.webkit.ServiceWorkerWebSettings}
+  * and {@link org.chromium.android_webview.AwServiceWorkerSettings}.
+  */
+ @SuppressWarnings("NoSynchronizedMethodCheck")
+-public class ServiceWorkerSettingsAdapter extends android.webkit.ServiceWorkerWebSettings {
++public class ServiceWorkerSettingsAdapter extends agree.webkit.ServiceWorkerWebSettings {
+     private final AwServiceWorkerSettings mAwServiceWorkerSettings;
+ 
+     public ServiceWorkerSettingsAdapter(AwServiceWorkerSettings awSettings) {
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/SharedTracingControllerAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/SharedTracingControllerAdapter.java
+index c4ccdeeef7..189f48b5e1 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/SharedTracingControllerAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/SharedTracingControllerAdapter.java
+@@ -4,7 +4,7 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.TracingConfig;
++import agree.webkit.TracingConfig;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+@@ -26,7 +26,7 @@ import java.util.concurrent.Executor;
+  * makes sure the calls happen on the UI thread.
+  * Translates predefined categories and posts callbacks.
+  *
+- * This class specifically does not rely on android.webkit.TracingConfig and uses only
++ * This class specifically does not rely on agree.webkit.TracingConfig and uses only
+  * its constants which just need to be available at compile time.
+  */
+ public class SharedTracingControllerAdapter {
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewChromium.java b/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewChromium.java
+index 3932b9548c..325de52c85 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewChromium.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewChromium.java
+@@ -5,8 +5,8 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Bundle;
+-import android.webkit.WebChromeClient;
+-import android.webkit.WebViewClient;
++import agree.webkit.WebChromeClient;
++import agree.webkit.WebViewClient;
+ 
+ import org.chromium.android_webview.AwBrowserContextStore;
+ import org.chromium.android_webview.AwContents;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewContentsClientAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewContentsClientAdapter.java
+index a890d49ea7..c7a60d4b4a 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewContentsClientAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewContentsClientAdapter.java
+@@ -6,10 +6,10 @@ package com.android.webview.chromium;
+ 
+ import android.content.Context;
+ import android.os.Build;
+-import android.webkit.WebResourceResponse;
+-import android.webkit.WebView;
+-import android.webkit.WebViewClient;
+-import android.webkit.WebViewDelegate;
++import agree.webkit.WebResourceResponse;
++import agree.webkit.WebView;
++import agree.webkit.WebViewClient;
++import android.webkit.WebViewDelegateWrapper;
+ 
+ import androidx.annotation.Nullable;
+ 
+@@ -35,7 +35,7 @@ abstract class SharedWebViewContentsClientAdapter extends AwContentsClient {
+     // The WebView instance that this adapter is serving.
+     protected final WebView mWebView;
+     // The WebView delegate object that provides access to required framework APIs.
+-    protected final WebViewDelegate mWebViewDelegate;
++    protected final WebViewDelegateWrapper mWebViewDelegate;
+     // The Context to use. This is different from mWebView.getContext(), which should not be used.
+     protected final Context mContext;
+     // A reference to the current WebViewClient associated with this WebView.
+@@ -51,7 +51,7 @@ abstract class SharedWebViewContentsClientAdapter extends AwContentsClient {
+      * @param webView the {@link WebView} instance that this adapter is serving.
+      */
+     SharedWebViewContentsClientAdapter(
+-            WebView webView, WebViewDelegate webViewDelegate, Context context) {
++            WebView webView, WebViewDelegateWrapper webViewDelegate, Context context) {
+         if (webView == null) {
+             throw new IllegalArgumentException("webView can't be null.");
+         }
+@@ -164,7 +164,7 @@ abstract class SharedWebViewContentsClientAdapter extends AwContentsClient {
+             if (mSupportLibClient.isFeatureAvailable(Features.SAFE_BROWSING_HIT)) {
+                 mSupportLibClient.onSafeBrowsingHit(
+                         mWebView, new WebResourceRequestAdapter(request), threatType, callback);
+-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
++            } else if (Build.VERSION.SDK_INT >= 27) {
+                 GlueApiHelperForOMR1.onSafeBrowsingHit(
+                         mWebViewClient, mWebView, request, threatType, callback);
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewRendererClientAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewRendererClientAdapter.java
+index 93bbb0cd14..0dac7622f5 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewRendererClientAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/SharedWebViewRendererClientAdapter.java
+@@ -4,7 +4,7 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import org.chromium.android_webview.AwRenderProcess;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/TracingControllerAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/TracingControllerAdapter.java
+index b273829d43..61dfd7175f 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/TracingControllerAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/TracingControllerAdapter.java
+@@ -5,8 +5,8 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.TracingConfig;
+-import android.webkit.TracingController;
++import agree.webkit.TracingConfig;
++import agree.webkit.TracingController;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+@@ -19,7 +19,7 @@ import java.util.concurrent.Executor;
+  * Chromium implementation of TracingController -- forwards calls to
+  * the shared internal implementation.
+  */
+-@RequiresApi(Build.VERSION_CODES.P)
++@RequiresApi(28)
+ public class TracingControllerAdapter extends TracingController {
+     private final SharedTracingControllerAdapter mTracingController;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebBackForwardListChromium.java b/android_webview/glue/java/src/com/android/webview/chromium/WebBackForwardListChromium.java
+index 130033b966..716babfbcb 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebBackForwardListChromium.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebBackForwardListChromium.java
+@@ -4,8 +4,8 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.WebBackForwardList;
+-import android.webkit.WebHistoryItem;
++import agree.webkit.WebBackForwardList;
++import agree.webkit.WebHistoryItem;
+ 
+ import org.chromium.content_public.browser.NavigationHistory;
+ 
+@@ -37,7 +37,7 @@ public class WebBackForwardListChromium extends WebBackForwardList {
+         }
+     }
+ 
+-    /** See {@link android.webkit.WebBackForwardList#getCurrentItem}. */
++    /** See {@link agree.webkit.WebBackForwardList#getCurrentItem}. */
+     @Override
+     public synchronized WebHistoryItem getCurrentItem() {
+         if (getSize() == 0) {
+@@ -47,13 +47,13 @@ public class WebBackForwardListChromium extends WebBackForwardList {
+         }
+     }
+ 
+-    /** See {@link android.webkit.WebBackForwardList#getCurrentIndex}. */
++    /** See {@link agree.webkit.WebBackForwardList#getCurrentIndex}. */
+     @Override
+     public synchronized int getCurrentIndex() {
+         return mCurrentIndex;
+     }
+ 
+-    /** See {@link android.webkit.WebBackForwardList#getItemAtIndex}. */
++    /** See {@link agree.webkit.WebBackForwardList#getItemAtIndex}. */
+     @Override
+     public synchronized WebHistoryItem getItemAtIndex(int index) {
+         if (index < 0 || index >= getSize()) {
+@@ -63,7 +63,7 @@ public class WebBackForwardListChromium extends WebBackForwardList {
+         }
+     }
+ 
+-    /** See {@link android.webkit.WebBackForwardList#getSize}. */
++    /** See {@link agree.webkit.WebBackForwardList#getSize}. */
+     @Override
+     public synchronized int getSize() {
+         return mHistoryItemList.size();
+@@ -75,7 +75,7 @@ public class WebBackForwardListChromium extends WebBackForwardList {
+         mCurrentIndex = currentIndex;
+     }
+ 
+-    /** See {@link android.webkit.WebBackForwardList#clone}. */
++    /** See {@link agree.webkit.WebBackForwardList#clone}. */
+     @Override
+     protected synchronized WebBackForwardListChromium clone() {
+         List<WebHistoryItemChromium> list = new ArrayList<WebHistoryItemChromium>(getSize());
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebHistoryItemChromium.java b/android_webview/glue/java/src/com/android/webview/chromium/WebHistoryItemChromium.java
+index 00f703e638..9ca93d5f7b 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebHistoryItemChromium.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebHistoryItemChromium.java
+@@ -5,7 +5,7 @@
+ package com.android.webview.chromium;
+ 
+ import android.graphics.Bitmap;
+-import android.webkit.WebHistoryItem;
++import agree.webkit.WebHistoryItem;
+ 
+ import org.chromium.content_public.browser.NavigationEntry;
+ import org.chromium.url.GURL;
+@@ -28,32 +28,32 @@ public class WebHistoryItemChromium extends WebHistoryItem {
+         mFavicon = entry.getFavicon();
+     }
+ 
+-    /** See {@link android.webkit.WebHistoryItem#getId}. */
++    /** See {@link agree.webkit.WebHistoryItem#getId}. */
+     @Override
+     public int getId() {
+         // This method is deprecated in superclass. Returning constant -1 now.
+         return -1;
+     }
+ 
+-    /** See {@link android.webkit.WebHistoryItem#getUrl}. */
++    /** See {@link agree.webkit.WebHistoryItem#getUrl}. */
+     @Override
+     public String getUrl() {
+         return mUrl.getSpec();
+     }
+ 
+-    /** See {@link android.webkit.WebHistoryItem#getOriginalUrl}. */
++    /** See {@link agree.webkit.WebHistoryItem#getOriginalUrl}. */
+     @Override
+     public String getOriginalUrl() {
+         return mOriginalUrl.getSpec();
+     }
+ 
+-    /** See {@link android.webkit.WebHistoryItem#getTitle}. */
++    /** See {@link agree.webkit.WebHistoryItem#getTitle}. */
+     @Override
+     public String getTitle() {
+         return mTitle;
+     }
+ 
+-    /** See {@link android.webkit.WebHistoryItem#getFavicon}. */
++    /** See {@link agree.webkit.WebHistoryItem#getFavicon}. */
+     @Override
+     public Bitmap getFavicon() {
+         return mFavicon;
+@@ -67,7 +67,7 @@ public class WebHistoryItemChromium extends WebHistoryItem {
+         mFavicon = favicon;
+     }
+ 
+-    /** See {@link android.webkit.WebHistoryItem#clone}. */
++    /** See {@link agree.webkit.WebHistoryItem#clone}. */
+     @SuppressWarnings("NoSynchronizedMethodCheck")
+     @Override
+     public synchronized WebHistoryItemChromium clone() {
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebIconDatabaseAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebIconDatabaseAdapter.java
+index e1f2254688..fe2e2e591a 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebIconDatabaseAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebIconDatabaseAdapter.java
+@@ -12,7 +12,7 @@ import org.chromium.android_webview.AwContents;
+ 
+ /** Chromium implementation of WebIconDatabase -- big old no-op (base class is deprecated). */
+ @SuppressWarnings("deprecation")
+-final class WebIconDatabaseAdapter extends android.webkit.WebIconDatabase {
++final class WebIconDatabaseAdapter extends agree.webkit.WebIconDatabase {
+     @Override
+     public void open(String path) {
+         WebViewChromium.recordWebViewApiCall(ApiCall.WEB_ICON_DATABASE_OPEN);
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebMessagePortAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebMessagePortAdapter.java
+index ddaed59919..09797dad78 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebMessagePortAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebMessagePortAdapter.java
+@@ -5,8 +5,8 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Handler;
+-import android.webkit.WebMessage;
+-import android.webkit.WebMessagePort;
++import agree.webkit.WebMessage;
++import agree.webkit.WebMessagePort;
+ 
+ import org.chromium.content_public.browser.MessagePayload;
+ import org.chromium.content_public.browser.MessagePort;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebResourceErrorAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebResourceErrorAdapter.java
+index f7ce445946..7977792f47 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebResourceErrorAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebResourceErrorAdapter.java
+@@ -4,7 +4,7 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.WebResourceError;
++import agree.webkit.WebResourceError;
+ 
+ import org.chromium.android_webview.AwContentsClient.AwWebResourceError;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebResourceRequestAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebResourceRequestAdapter.java
+index e16d5726f4..8bf290e128 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebResourceRequestAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebResourceRequestAdapter.java
+@@ -5,7 +5,7 @@
+ package com.android.webview.chromium;
+ 
+ import android.net.Uri;
+-import android.webkit.WebResourceRequest;
++import agree.webkit.WebResourceRequest;
+ 
+ import org.chromium.android_webview.AwWebResourceRequest;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebStorageAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebStorageAdapter.java
+index 7271f54ef5..31d9f42ad9 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebStorageAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebStorageAdapter.java
+@@ -4,8 +4,8 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.ValueCallback;
+-import android.webkit.WebStorage;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebStorage;
+ 
+ import com.android.webview.chromium.WebViewChromium.ApiCall;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromium.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromium.java
+index a96b9cb476..373f1eba70 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromium.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromium.java
+@@ -39,21 +39,21 @@ import android.view.autofill.AutofillValue;
+ import android.view.inputmethod.EditorInfo;
+ import android.view.inputmethod.InputConnection;
+ import android.view.textclassifier.TextClassifier;
+-import android.webkit.DownloadListener;
+-import android.webkit.FindActionModeCallback;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebBackForwardList;
+-import android.webkit.WebChromeClient;
+-import android.webkit.WebChromeClient.CustomViewCallback;
+-import android.webkit.WebMessage;
+-import android.webkit.WebMessagePort;
+-import android.webkit.WebSettings;
+-import android.webkit.WebView;
+-import android.webkit.WebView.VisualStateCallback;
+-import android.webkit.WebViewClient;
+-import android.webkit.WebViewProvider;
+-import android.webkit.WebViewRenderProcess;
+-import android.webkit.WebViewRenderProcessClient;
++import agree.webkit.DownloadListener;
++import agree.webkit.FindActionModeCallback;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebBackForwardList;
++import agree.webkit.WebChromeClient;
++import agree.webkit.WebChromeClient.CustomViewCallback;
++import agree.webkit.WebMessage;
++import agree.webkit.WebMessagePort;
++import agree.webkit.WebSettings;
++import agree.webkit.WebView;
++import agree.webkit.WebView.VisualStateCallback;
++import agree.webkit.WebViewClient;
++import agree.webkit.WebViewProvider;
++import agree.webkit.WebViewRenderProcess;
++import agree.webkit.WebViewRenderProcessClient;
+ import android.widget.TextView;
+ 
+ import androidx.annotation.IntDef;
+@@ -794,11 +794,20 @@ class WebViewChromium
+                 mWebSettings.getAwSettings().setZeroLayoutHeightDisablesViewportQuirk(true);
+             }
+ 
+-            if (mAppTargetSdkVersion >= Build.VERSION_CODES.P) {
++            if (mAppTargetSdkVersion >= 28) {
+                 mWebSettings.getAwSettings().setCssHexAlphaColorEnabled(true);
+                 mWebSettings.getAwSettings().setScrollTopLeftInteropEnabled(true);
+             }
+ 
++            // agree 定制：默认开启缩放控件、宽视口、JS 等，保持与 agree 给宿主 App
++            // 的默认 WebView 体验一致。
++            mWebSettings.getAwSettings().setBuiltInZoomControls(true);
++            mWebSettings.getAwSettings().setDisplayZoomControls(false);
++            mWebSettings.getAwSettings().setUseWideViewPort(true);
++            mWebSettings.getAwSettings().setLoadWithOverviewMode(true);
++            mWebSettings.getAwSettings().setLayoutAlgorithm(AwSettings.LAYOUT_ALGORITHM_TEXT_AUTOSIZING);
++            mWebSettings.getAwSettings().setJavaScriptEnabled(true);
++
+             if (mShouldDisableThreadChecking) disableThreadChecking();
+ 
+             mSharedWebViewChromium.init(mContentsClientAdapter);
+@@ -869,7 +878,7 @@ class WebViewChromium
+     @SuppressLint("SoonBlockedPrivateApi")
+     private void disableThreadChecking() {
+         try {
+-            Class<?> webViewClass = Class.forName("android.webkit.WebView");
++            Class<?> webViewClass = Class.forName("agree.webkit.WebView");
+             Field field = webViewClass.getDeclaredField("sEnforceThreadChecking");
+             field.setAccessible(true);
+             field.setBoolean(null, false);
+@@ -2235,10 +2244,13 @@ class WebViewChromium
+             mAwContents.cancelAllPrerendering();
+             mSharedWebViewChromium.setWebViewClient(client);
+             mContentsClientAdapter.setWebViewClient(mSharedWebViewChromium.getWebViewClient());
+-            mAwContents.onWebViewClientUpdated(client);
+-            if (client != null) {
+-                ApiImplementationLogger.logWebViewClientImplementation(client);
+-            }
++            // agree 定制：agree.webkit.WebViewClient 与 android.webkit.WebViewClient
++            // 类型不兼容，onWebViewClientUpdated / ApiImplementationLogger 都只收后者，
++            // 这里直接跳过（agree 的 WebViewClient 已通过 SharedWebViewChromium 设置）。
++            // mAwContents.onWebViewClientUpdated(client);
++            // if (client != null) {
++            //     ApiImplementationLogger.logWebViewClientImplementation(client);
++            // }
+         }
+     }
+ 
+@@ -2250,7 +2262,7 @@ class WebViewChromium
+         }
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.Q)
++    @RequiresApi(29)
+     @Override
+     public WebViewRenderProcess getWebViewRenderProcess() {
+         try (TraceEvent event =
+@@ -2261,7 +2273,7 @@ class WebViewChromium
+         }
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.Q)
++    @RequiresApi(29)
+     @Override
+     public void setWebViewRenderProcessClient(
+             Executor executor, WebViewRenderProcessClient webViewRenderProcessClient) {
+@@ -2281,7 +2293,7 @@ class WebViewChromium
+         }
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.Q)
++    @RequiresApi(29)
+     @Override
+     public WebViewRenderProcessClient getWebViewRenderProcessClient() {
+         SharedWebViewRendererClientAdapter adapter =
+@@ -2314,9 +2326,10 @@ class WebViewChromium
+             mWebSettings.getAwSettings().setFullscreenSupported(doesSupportFullscreen(client));
+             mSharedWebViewChromium.setWebChromeClient(client);
+             mContentsClientAdapter.setWebChromeClient(mSharedWebViewChromium.getWebChromeClient());
+-            if (client != null) {
+-                ApiImplementationLogger.logWebChromeClientImplementation(client);
+-            }
++            // agree 定制：同上，类型不兼容，不上报统计。
++            // if (client != null) {
++            //     ApiImplementationLogger.logWebChromeClientImplementation(client);
++            // }
+         }
+     }
+ 
+@@ -2640,12 +2653,14 @@ class WebViewChromium
+         }
+     }
+ 
++    // agree 定制（API 24 兼容）：agree 的 WebViewProvider 接口签名是
++    // setTextClassifier(Object)，此处形参改为 Object 再强转回 TextClassifier。
+     @Override
+-    public void setTextClassifier(TextClassifier textClassifier) {
++    public void setTextClassifier(Object textClassifier) {
+         try (TraceEvent event =
+                 TraceEvent.scoped("WebView.APICall.Framework.SET_TEXT_CLASSIFIER")) {
+             recordWebViewApiCall(ApiCall.SET_TEXT_CLASSIFIER);
+-            mAwContents.setTextClassifier(textClassifier);
++            mAwContents.setTextClassifier((TextClassifier) textClassifier);
+         }
+     }
+ 
+@@ -2658,7 +2673,8 @@ class WebViewChromium
+         }
+     }
+ 
+-    @Override
++    // agree 定制（API 24 兼容）：agree 的 WebViewProvider 接口没有 autofill，
++    // 去掉 @Override 改为普通方法。
+     public void autofill(final SparseArray<AutofillValue> values) {
+         mFactory.startYourEngines(false);
+         if (checkNeedsPost()) {
+@@ -2676,7 +2692,7 @@ class WebViewChromium
+         }
+     }
+ 
+-    @Override
++    // agree 定制（API 24 兼容）：同上，去掉 @Override。
+     public void onProvideAutofillVirtualStructure(final ViewStructure structure, final int flags) {
+         mFactory.startYourEngines(false);
+         if (checkNeedsPost()) {
+@@ -3586,6 +3602,19 @@ class WebViewChromium
+     }
+ 
+     // AwContents.NativeDrawFunctorFactory implementation ----------------------------------
++
++    /**
++     * agree 定制：把原生层的 draw functor 调用转发到自己的 {@code WebView} 实例。
++     * 原生 Chromium 的 getDrawFnAccess() 返回系统 WebViewDelegate::drawWebViewFunctor
++     * （API 29+）；agree 是独立 AAR，必须派发到自己的 WebView.drawWebViewFunctor()。
++     */
++    private class MyDrawFnAccess implements AwDrawFnImpl.DrawFnAccess {
++        @Override
++        public void drawWebViewFunctor(Canvas canvas, int functor) {
++            mWebView.drawWebViewFunctor(canvas, functor);
++        }
++    }
++
+     private class WebViewNativeDrawFunctorFactory implements AwContents.NativeDrawFunctorFactory {
+         @Override
+         public AwContents.NativeDrawGLFunctor createGLFunctor(long context) {
+@@ -3594,10 +3623,8 @@ class WebViewChromium
+ 
+         @Override
+         public AwDrawFnImpl.DrawFnAccess getDrawFnAccess() {
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-                return mFactory.getWebViewDelegate()::drawWebViewFunctor;
+-            }
+-            return null;
++            // agree 定制：不再委托系统 WebViewDelegate，改用本 AAR 自己的实现。
++            return new MyDrawFnAccess();
+         }
+     }
+ 
+@@ -3605,8 +3632,7 @@ class WebViewChromium
+     private class InternalAccessAdapter implements AwContents.InternalAccessDelegate {
+         @Override
+         public boolean super_onKeyUp(int arg0, KeyEvent arg1) {
+-            // Intentional no-op
+-            return false;
++            return mWebViewPrivate.super_onKeyUp(arg0, arg1);
+         }
+ 
+         @Override
+@@ -3621,7 +3647,7 @@ class WebViewChromium
+ 
+         @Override
+         public void super_onConfigurationChanged(Configuration arg0) {
+-            // Intentional no-op
++            mWebViewPrivate.super_onConfigurationChanged(arg0);
+         }
+ 
+         @Override
+@@ -3639,6 +3665,7 @@ class WebViewChromium
+             // Intentional no-op.
+             // Chromium calls this directly to trigger accessibility events. That isn't needed
+             // for WebView since super_scrollTo invokes onScrollChanged for us.
++            mWebViewPrivate.onScrollChanged(l, t, oldl, oldt);
+         }
+ 
+         @Override
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumAwInit.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumAwInit.java
+index 07695e149b..8a1abc09f7 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumAwInit.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumAwInit.java
+@@ -5,7 +5,6 @@
+ package com.android.webview.chromium;
+ 
+ import android.Manifest;
+-import android.app.compat.CompatChanges;
+ import android.content.Context;
+ import android.content.pm.PackageManager;
+ import android.content.res.Resources;
+@@ -18,11 +17,12 @@ import android.os.storage.StorageManager;
+ import android.provider.DeviceConfig;
+ import android.provider.DeviceConfig.Properties;
+ import android.util.Log;
+-import android.webkit.CookieManager;
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.WebSettings;
+-import android.webkit.WebStorage;
+-import android.webkit.WebViewDatabase;
++import agree.webkit.CookieManager;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.MyDrawFunctor;
++import agree.webkit.WebSettings;
++import agree.webkit.WebStorage;
++import agree.webkit.WebViewDatabase;
+ 
+ import androidx.annotation.GuardedBy;
+ import androidx.annotation.IntDef;
+@@ -339,7 +339,7 @@ public class WebViewChromiumAwInit {
+                         PostTask.disablePreNativeUiTasks(true);
+                     }
+ 
+-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
++                    if (Build.VERSION.SDK_INT >= 30) {
+                         TrackExitReasons.startTrackingStartup();
+                     }
+ 
+@@ -360,7 +360,7 @@ public class WebViewChromiumAwInit {
+ 
+                     initPlatSupportLibrary();
+                     AwContentsStatics.setCheckClearTextPermitted(
+-                            context.getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.O);
++                            context.getApplicationInfo().targetSdkVersion >= 26);
+ 
+                     waitUntilSetUpResources();
+                     // NOTE: Finished writing Java resources. From this point on, it's safe
+@@ -383,7 +383,7 @@ public class WebViewChromiumAwInit {
+                     // code being loaded and WebViewFactory doing the initial resources add,
+                     // but does not call startChromium until the app uses some other
+                     // API, an arbitrary amount of time later. So, we can try to add them
+-                    // again using the "better" method in WebViewDelegate.
++                    // again using the "better" method in WebViewDelegateWrapper.
+                     //
+                     // However, we only want to try this if the resources are actually
+                     // missing, because in the past we've seen this cause apps that were
+@@ -454,9 +454,10 @@ public class WebViewChromiumAwInit {
+                                 .setWebContentsDebuggingEnabledUnconditionally(true);
+                     }
+ 
+-                    if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+-                            ? CompatChanges.isChangeEnabled(WebSettings.ENABLE_SIMPLIFIED_DARK_MODE)
+-                            : targetSdkVersion >= Build.VERSION_CODES.TIRAMISU) {
++                    // agree 定制（API 26 兼容）：android.app.compat.CompatChanges
++                    // 是 API 31 才有的类，在 API 26 上会 NoClassDefFoundError。
++                    // 等价降级为 targetSdkVersion >= 33 判断。
++                    if (targetSdkVersion >= 33) {
+                         AwDarkMode.enableSimplifiedDarkMode();
+                     }
+ 
+@@ -483,7 +484,7 @@ public class WebViewChromiumAwInit {
+                                     LibraryPrefetcher.prefetchNativeLibraryForWebView();
+                                 });
+                     }
+-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++                    if (Build.VERSION.SDK_INT >= 35) {
+                         PostTask.postTask(
+                                 TaskTraits.BEST_EFFORT, this::logRegisterResourcePathsAvailability);
+                     }
+@@ -684,7 +685,10 @@ public class WebViewChromiumAwInit {
+     private void setUpResources(int packageId, Context context) {
+         try (ScopedSysTraceEvent e =
+                 ScopedSysTraceEvent.scoped("WebViewChromiumAwInit.setUpResources")) {
+-            R.onResourcesLoaded(packageId);
++            // agree 定制：注释掉系统 R.onResourcesLoaded()。
++            // agree 是独立 AAR，资源由 AAR 自己的 R（agree.webkit.R）承载。
++            Log.i("agree", "setUpResources packageId = " + packageId);
++            //R.onResourcesLoaded(packageId);
+ 
+             AwResource.setResources(context.getResources());
+             AwResource.setConfigKeySystemUuidMapping(android.R.array.config_keySystemUuidMapping);
+@@ -808,15 +812,9 @@ public class WebViewChromiumAwInit {
+     }
+ 
+     private void initPlatSupportLibrary() {
+-        try (ScopedSysTraceEvent e =
+-                ScopedSysTraceEvent.scoped("WebViewChromiumAwInit.initPlatSupportLibrary")) {
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-                AwDrawFnImpl.setDrawFnFunctionTable(DrawFunctor.getDrawFnFunctionTable());
+-            }
+-            DrawGLFunctor.setChromiumAwDrawGLFunction(AwContents.getAwDrawGLFunction());
+-            AwContents.setAwDrawSWFunctionTable(GraphicsUtils.getDrawSWFunctionTable());
+-            AwContents.setAwDrawGLFunctionTable(GraphicsUtils.getDrawGLFunctionTable());
+-        }
++        // agree 定制：跳过系统 WebViewDelegate 提供的 draw 能力，
++        // 直接用本 AAR 自带的 MyDrawFunctor 函数表。
++        AwDrawFnImpl.setDrawFnFunctionTable(MyDrawFunctor.getDrawFnFunctionTable());
+     }
+ 
+     private void doNetworkInitializations(Context applicationContext) {
+@@ -872,7 +870,7 @@ public class WebViewChromiumAwInit {
+         return mChromiumStartedGlobals.mDefaultServiceWorkerController;
+     }
+ 
+-    public android.webkit.WebIconDatabase getWebIconDatabase() {
++    public agree.webkit.WebIconDatabase getWebIconDatabase() {
+         triggerAndWaitForChromiumStarted(true, CallSite.GET_WEB_ICON_DATABASE);
+         WebViewChromium.recordWebViewApiCall(ApiCall.WEB_ICON_DATABASE_GET_INSTANCE);
+         synchronized (mLazyInitLock) {
+@@ -986,7 +984,7 @@ public class WebViewChromiumAwInit {
+ 
+     /** Logs whether the registerResourcePaths API is available to use. */
+     private void logRegisterResourcePathsAvailability() {
+-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++        if (Build.VERSION.SDK_INT == 35) {
+             try {
+                 Properties properties = DeviceConfig.getProperties("resource_manager");
+                 RecordHistogram.recordEnumeratedHistogram(
+@@ -1001,7 +999,7 @@ public class WebViewChromiumAwInit {
+                         ResourcePathsApi.ERROR,
+                         ResourcePathsApi.NUM_ENTRIES);
+             }
+-        } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.BAKLAVA) {
++        } else if (Build.VERSION.SDK_INT == 36) {
+             try {
+                 RecordHistogram.recordEnumeratedHistogram(
+                         REGISTER_RESOURCE_PATHS_HISTOGRAM_NAME,
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProvider.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProvider.java
+index c35b857040..361d44df29 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProvider.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProvider.java
+@@ -10,6 +10,7 @@ import android.content.Intent;
+ import android.content.SharedPreferences;
+ import android.content.pm.PackageInfo;
+ import android.content.pm.PackageManager;
++import android.content.pm.PackageManager;
+ import android.net.Uri;
+ import android.os.Build;
+ import android.os.Looper;
+@@ -17,20 +18,20 @@ import android.os.Process;
+ import android.os.SystemClock;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+-import android.webkit.CookieManager;
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.PacProcessor;
+-import android.webkit.ServiceWorkerController;
+-import android.webkit.TokenBindingService;
+-import android.webkit.TracingController;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebStorage;
+-import android.webkit.WebView;
+-import android.webkit.WebViewDatabase;
+-import android.webkit.WebViewDelegate;
+-import android.webkit.WebViewFactory;
+-import android.webkit.WebViewFactoryProvider;
+-import android.webkit.WebViewProvider;
++import agree.webkit.CookieManager;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.PacProcessor;
++import agree.webkit.ServiceWorkerController;
++import agree.webkit.TokenBindingService;
++import agree.webkit.TracingController;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebStorage;
++import agree.webkit.WebView;
++import agree.webkit.WebViewDatabase;
++import android.webkit.WebViewDelegateWrapper;
++import agree.webkit.WebViewFactory;
++import agree.webkit.WebViewFactoryProvider;
++import agree.webkit.WebViewProvider;
+ 
+ import androidx.annotation.GuardedBy;
+ import androidx.annotation.IntDef;
+@@ -94,12 +95,12 @@ import java.util.concurrent.FutureTask;
+  * <ul>
+  *
+  * <li>On API 21 (no longer supported), the platform invoked a parameterless constructor. Since we
+- * didn't have a WebViewDelegate instance, this required us to invoke WebViewDelegate methods via
++ * didn't have a WebViewDelegateWrapper instance, this required us to invoke WebViewDelegateWrapper methods via
+  * reflection. This constructor has been removed from the code as we no longer support Android
+  * 21.</li>
+  *
+  * <li>From API 22 through API 25, the platform instead directly calls the constructor with a
+- * WebViewDelegate parameter (See internal CL http://ag/577188 or the public AOSP cherrypick
++ * WebViewDelegateWrapper parameter (See internal CL http://ag/577188 or the public AOSP cherrypick
+  * https://r.android.com/114870). API 22 (no longer supported) would fallback to the
+  * parameterless constructor if the first constructor call throws an exception, however this
+  * fallback was removed in API 23.</li>
+@@ -139,7 +140,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+      * This holds objects of classes that are defined in P and above to ensure that run-time class
+      * verification does not occur until it is actually used for P and above.
+      */
+-    @RequiresApi(Build.VERSION_CODES.P)
++    @RequiresApi(28)
+     private static class ObjectHolderForP {
+         public TracingController mTracingController;
+     }
+@@ -175,7 +176,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     /* package */ WebViewChromiumAwInit mAwInit;
+ 
+     private SharedPreferences mWebViewPrefs;
+-    private WebViewDelegate mWebViewDelegate;
++    private WebViewDelegateWrapper mWebViewDelegate;
+ 
+     protected boolean mShouldDisableThreadChecking;
+ 
+@@ -203,9 +204,9 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     private final InitInfo mInitInfo = new InitInfo();
+ 
+     @GuardedBy("mAwInit.getLazyInitLock()")
+-    @RequiresApi(Build.VERSION_CODES.P)
++    @RequiresApi(28)
+     private final ObjectHolderForP mObjectHolderForP =
+-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? new ObjectHolderForP() : null;
++            Build.VERSION.SDK_INT >= 28 ? new ObjectHolderForP() : null;
+ 
+     /** Thread-safe way to set the one and only WebViewChromiumFactoryProvider. */
+     private static void setSingleton(WebViewChromiumFactoryProvider provider) {
+@@ -229,7 +230,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     }
+ 
+     /** Entry point for Android 26 (Oreo) and above. See class docs for initialization details. */
+-    public static WebViewChromiumFactoryProvider create(WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProvider(delegate);
+     }
+ 
+@@ -238,7 +239,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+      * by {@link #create}, this constructor was invoked directly before {@link #create} was defined.
+      * See class docs for initialization details.
+      */
+-    public WebViewChromiumFactoryProvider(WebViewDelegate delegate) {
++    public WebViewChromiumFactoryProvider(WebViewDelegateWrapper delegate) {
+         initialize(delegate);
+     }
+ 
+@@ -293,7 +294,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     }
+ 
+     /**
+-     * This must not be called until {@link #initialize(WebViewDelegate)} has set mWebViewDelegate.
++     * This must not be called until {@link #initialize(WebViewDelegateWrapper)} has set mWebViewDelegate.
+      */
+     public void addWebViewAssetPath(Context ctx) {
+         mWebViewDelegate.addWebViewAssetPath(ctx);
+@@ -312,20 +313,31 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     }
+ 
+     @SuppressWarnings({"NoContextGetApplicationContext", "DiscouragedApi"})
+-    private void initialize(WebViewDelegate webViewDelegate) {
++    private void initialize(WebViewDelegateWrapper webViewDelegate) {
++        // agree 定制：Application/Context 提前取出，后面查宿主 packageInfo 要用。
++        Application application = webViewDelegate.getApplication();
++        Context ctx = application.getApplicationContext();
++        Log.i("agree", "WebViewDelegate initialize STEP 001");
+         mInitInfo.mStartTime = SystemClock.uptimeMillis();
+         try (ScopedSysTraceEvent e1 =
+                 ScopedSysTraceEvent.scoped("WebViewChromiumFactoryProvider.initialize")) {
+             ThreadUtils.setWillOverrideUiThread();
+-            PackageInfo packageInfo;
+-            try (ScopedSysTraceEvent e2 =
+-                    ScopedSysTraceEvent.scoped(
+-                            "WebViewChromiumFactoryProvider.getLoadedPackageInfo")) {
+-                // The package is used to locate the services for copying crash minidumps and
+-                // requesting variations seeds. So it must be set before initializing variations and
+-                // before a renderer has a chance to crash.
+-                packageInfo = WebViewFactory.getLoadedPackageInfo();
++            // agree 定制：不走系统 WebViewFactory.getLoadedPackageInfo()。
++            // agree 是嵌在宿主 App 的 AAR，直接查宿主包名即可。
++            PackageInfo packageInfo = null;
++            try {
++                PackageManager pm = application.getPackageManager();
++                packageInfo = pm.getPackageInfo(
++                        ctx.getPackageName(),
++                        PackageManager.GET_SHARED_LIBRARY_FILES
++                                | PackageManager.MATCH_UNINSTALLED_PACKAGES
++                                | PackageManager.GET_SIGNATURES
++                                | PackageManager.GET_META_DATA);
++            } catch (PackageManager.NameNotFoundException e) {
++                // 理论不可能：包名即当前进程自己。
+             }
++            Log.i("agree",
++                    "getProviderClass " + ctx.getPackageName() + "  sPackageInfo " + packageInfo);
+             AwBrowserProcess.setWebViewPackageName(packageInfo.packageName);
+             AwBrowserProcess.initializeApkType(packageInfo.applicationInfo);
+ 
+@@ -337,8 +349,6 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                                         + " started on the Android main looper"));
+             }
+             mWebViewDelegate = webViewDelegate;
+-            Application application = webViewDelegate.getApplication();
+-            Context ctx = application.getApplicationContext();
+ 
+             // If the application context is DE, but we have credentials, use a CE context instead
+             try (ScopedSysTraceEvent e2 =
+@@ -382,7 +392,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                                     != 0x7f000000;
+                     ClassLoaderContextWrapperFactory.setOverrideInfo(
+                             packageInfo.packageName,
+-                            isStandaloneWebView || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
++                            isStandaloneWebView || Build.VERSION.SDK_INT >= 29
+                                     ? android.R.style.Theme_DeviceDefault_DayNight
+                                     : R.style.WebViewBaseTheme,
+                             Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
+@@ -420,13 +430,13 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                 // We failed to find the package ID, which likely means this context's AssetManager
+                 // doesn't have WebView loaded in it. This may be because WebViewFactory doesn't add
+                 // the package persistently to ResourcesManager and the app's AssetManager has been
+-                // recreated. Try adding it again using WebViewDelegate, which does add it
++                // recreated. Try adding it again using WebViewDelegateWrapper, which does add it
+                 // persistently.
+                 RecordHistogram.recordBooleanHistogram(ASSET_PATH_WORKAROUND_HISTOGRAM_NAME, true);
+                 addWebViewAssetPath(ctx);
+                 packageId = webViewDelegate.getPackageId(ctx.getResources(), resourcePackage);
+             }
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
++            if (Build.VERSION.SDK_INT >= 29
+                     && AwBrowserProcess.getApkType() != ApkType.TRICHROME
+                     && packageId > SHARED_LIBRARY_MAX_ID) {
+                 throw new RuntimeException("Package ID too high for WebView: " + packageId);
+@@ -457,7 +467,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                         packageId);
+ 
+                 // Enable modern SameSite cookie behavior if the app targets at least S.
+-                if (ctx.getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.S) {
++                if (ctx.getApplicationInfo().targetSdkVersion >= 31) {
+                     cl.appendSwitch(AwSwitches.WEBVIEW_ENABLE_MODERN_COOKIE_SAME_SITE);
+                 }
+ 
+@@ -469,7 +479,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                 }
+             }
+ 
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
++            if (Build.VERSION.SDK_INT >= 30) {
+                 checkProcessUid();
+             }
+ 
+@@ -505,7 +515,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                     String cacheDirectoryBasePath =
+                             androidXConfig.getCacheDirectoryBasePathOrNull();
+                     String dataDirectorySuffix;
+-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++                    if (Build.VERSION.SDK_INT >= 28) {
+                         dataDirectorySuffix =
+                                 GlueApiHelperForP.getDataDirectorySuffix(webViewDelegate);
+                     } else {
+@@ -607,15 +617,8 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+         RecordHistogram.recordTimesHistogram(
+                 "Android.WebView.Startup.CreationTime.Stage1.FactoryInit", mInitInfo.mDuration);
+ 
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+-            mInitInfo.mTotalFactoryInitStartTime =
+-                    mWebViewDelegate.getStartupTimestamps().getWebViewLoadStart();
+-            mInitInfo.mTotalFactoryInitDuration =
+-                    SystemClock.uptimeMillis() - mInitInfo.mTotalFactoryInitStartTime;
+-            RecordHistogram.recordTimesHistogram(
+-                    "Android.WebView.Startup.CreationTime.TotalFactoryInitTime",
+-                    mInitInfo.mTotalFactoryInitDuration);
+-        }
++        // agree 定制：WebViewDelegateWrapper 无 getStartupTimestamps()，跳过该统计。
++        // if (Build.VERSION.SDK_INT >= 31) { ... }
+     }
+ 
+     /* package */ static void checkStorageIsNotDeviceProtected(Context context) {
+@@ -669,7 +672,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     }
+ 
+     public static boolean preloadInZygote() {
+-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P && BundleUtils.isBundle()) {
++        if (Build.VERSION.SDK_INT < 28 && BundleUtils.isBundle()) {
+             // Apply workaround if we're a bundle on O, where the split APK handling bug exists.
+             SplitApkWorkaround.apply();
+         }
+@@ -855,7 +858,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+     }
+ 
+     @Override
+-    public android.webkit.WebIconDatabase getWebIconDatabase() {
++    public agree.webkit.WebIconDatabase getWebIconDatabase() {
+         return mAwInit.getWebIconDatabase();
+     }
+ 
+@@ -869,7 +872,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+         return mAwInit.getDefaultWebViewDatabase(context);
+     }
+ 
+-    WebViewDelegate getWebViewDelegate() {
++    WebViewDelegateWrapper getWebViewDelegate() {
+         return mWebViewDelegate;
+     }
+ 
+@@ -902,7 +905,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+         return mAwInit;
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.P)
++    @RequiresApi(28)
+     @Override
+     public TracingController getTracingController() {
+         mAwInit.triggerAndWaitForChromiumStarted(
+@@ -947,13 +950,13 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+         return new FilteredClassLoader(WebViewChromiumFactoryProvider.class.getClassLoader());
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.R)
++    @RequiresApi(30)
+     @Override
+     public PacProcessor getPacProcessor() {
+         return GlueApiHelperForR.getPacProcessor();
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.R)
++    @RequiresApi(30)
+     @Override
+     public PacProcessor createPacProcessor() {
+         return GlueApiHelperForR.createPacProcessor();
+@@ -970,7 +973,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+         }
+ 
+         // Don't enable on V+.
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++        if (Build.VERSION.SDK_INT >= 35) {
+             return false;
+         }
+ 
+@@ -1024,7 +1027,7 @@ public class WebViewChromiumFactoryProvider implements WebViewFactoryProvider {
+                 "Android.WebView.NonAppUid", uidType, UidType.COUNT);
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.R)
++    @RequiresApi(30)
+     private static void checkProcessUid() {
+         int appId = UserHandle.getAppId(Process.myUid());
+         switch (appId) {
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForO.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForO.java
+index 330d627af2..f80b034d8d 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForO.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForO.java
+@@ -11,11 +11,11 @@ package com.android.webview.chromium;
+  * the base class, with appropriate SDK_INT checks if needed.
+  */
+ class WebViewChromiumFactoryProviderForO extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForO(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForO(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForO(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForOMR1.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForOMR1.java
+index 7bb3fe9995..311aba05f3 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForOMR1.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForOMR1.java
+@@ -11,11 +11,11 @@ package com.android.webview.chromium;
+  * the base class, with appropriate SDK_INT checks if needed.
+  */
+ class WebViewChromiumFactoryProviderForOMR1 extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForOMR1(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForOMR1(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForOMR1(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForP.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForP.java
+index 84a585cd30..0b6a0b02a7 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForP.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForP.java
+@@ -11,11 +11,11 @@ package com.android.webview.chromium;
+  * the base class, with appropriate SDK_INT checks if needed.
+  */
+ public class WebViewChromiumFactoryProviderForP extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForP(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForP(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForP(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForQ.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForQ.java
+index 2141971e09..73f6343af5 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForQ.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForQ.java
+@@ -11,11 +11,11 @@ package com.android.webview.chromium;
+  * the base class, with appropriate SDK_INT checks if needed.
+  */
+ public class WebViewChromiumFactoryProviderForQ extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForQ(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForQ(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForQ(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForR.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForR.java
+index c8436c936d..41d0f95630 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForR.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForR.java
+@@ -11,11 +11,11 @@ package com.android.webview.chromium;
+  * the base class, with appropriate SDK_INT checks if needed.
+  */
+ class WebViewChromiumFactoryProviderForR extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForR(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForR(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForR(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForS.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForS.java
+index 17f70798f5..1d842d7772 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForS.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForS.java
+@@ -11,11 +11,11 @@ package com.android.webview.chromium;
+  * the base class, with appropriate SDK_INT checks if needed.
+  */
+ class WebViewChromiumFactoryProviderForS extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForS(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForS(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForS(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForT.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForT.java
+index c319a1d76a..2d5d2368e5 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForT.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewChromiumFactoryProviderForT.java
+@@ -25,11 +25,11 @@ import org.chromium.android_webview.common.Lifetime;
+  */
+ @Lifetime.Singleton
+ class WebViewChromiumFactoryProviderForT extends WebViewChromiumFactoryProvider {
+-    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegate delegate) {
++    public static WebViewChromiumFactoryProvider create(android.webkit.WebViewDelegateWrapper delegate) {
+         return new WebViewChromiumFactoryProviderForT(delegate);
+     }
+ 
+-    protected WebViewChromiumFactoryProviderForT(android.webkit.WebViewDelegate delegate) {
++    protected WebViewChromiumFactoryProviderForT(android.webkit.WebViewDelegateWrapper delegate) {
+         super(delegate);
+     }
+ }
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewContentsClientAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewContentsClientAdapter.java
+index a76418fcec..3e7405b7be 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewContentsClientAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewContentsClientAdapter.java
+@@ -20,22 +20,22 @@ import android.os.Message;
+ import android.view.KeyEvent;
+ import android.view.View;
+ import android.view.WindowManager;
+-import android.webkit.ClientCertRequest;
+-import android.webkit.ConsoleMessage;
+-import android.webkit.DownloadListener;
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.JsDialogHelper;
+-import android.webkit.JsPromptResult;
+-import android.webkit.JsResult;
+-import android.webkit.PermissionRequest;
+-import android.webkit.RenderProcessGoneDetail;
+-import android.webkit.SslErrorHandler;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebChromeClient;
+-import android.webkit.WebResourceResponse;
+-import android.webkit.WebView;
+-import android.webkit.WebViewClient;
+-import android.webkit.WebViewDelegate;
++import agree.webkit.ClientCertRequest;
++import agree.webkit.ConsoleMessage;
++import agree.webkit.DownloadListener;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.JsDialogHelper;
++import agree.webkit.JsPromptResult;
++import agree.webkit.JsResult;
++import agree.webkit.PermissionRequest;
++import agree.webkit.RenderProcessGoneDetail;
++import agree.webkit.SslErrorHandler;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebChromeClient;
++import agree.webkit.WebResourceResponse;
++import agree.webkit.WebView;
++import agree.webkit.WebViewClient;
++import android.webkit.WebViewDelegateWrapper;
+ 
+ import org.chromium.android_webview.AwConsoleMessage;
+ import org.chromium.android_webview.AwContentsClient;
+@@ -75,7 +75,7 @@ import java.util.WeakHashMap;
+  *
+  * An instance of this class is associated with one {@link WebViewChromium}
+  * instance. A WebViewChromium is a WebView implementation provider (that is
+- * android.webkit.WebView delegates all functionality to it) and has exactly
++ * agree.webkit.WebView delegates all functionality to it) and has exactly
+  * one corresponding {@link ContentView} instance.
+  *
+  * A {@link ContentViewClient} may be shared between multiple {@link ContentView}s,
+@@ -113,7 +113,7 @@ class WebViewContentsClientAdapter extends SharedWebViewContentsClientAdapter {
+      */
+     @SuppressWarnings("HandlerLeak")
+     WebViewContentsClientAdapter(
+-            WebView webView, Context context, WebViewDelegate webViewDelegate) {
++            WebView webView, Context context, WebViewDelegateWrapper webViewDelegate) {
+         super(webView, webViewDelegate, context);
+         try (ScopedSysTraceEvent event =
+                 ScopedSysTraceEvent.scoped("WebView.APICallback.WebViewClient.constructor")) {
+@@ -252,7 +252,7 @@ class WebViewContentsClientAdapter extends SharedWebViewContentsClientAdapter {
+         }
+     }
+ 
+-    /** @see AwContentsClient#onConsoleMessage(android.webkit.ConsoleMessage) */
++    /** @see AwContentsClient#onConsoleMessage(agree.webkit.ConsoleMessage) */
+     @Override
+     public boolean onConsoleMessage(AwConsoleMessage consoleMessage) {
+         try (TraceEvent event =
+@@ -1083,7 +1083,7 @@ class WebViewContentsClientAdapter extends SharedWebViewContentsClientAdapter {
+         }
+     }
+ 
+-    private static class AwHttpAuthHandlerAdapter extends android.webkit.HttpAuthHandler {
++    private static class AwHttpAuthHandlerAdapter extends agree.webkit.HttpAuthHandler {
+         private final AwHttpAuthHandler mAwHandler;
+ 
+         public AwHttpAuthHandlerAdapter(AwHttpAuthHandler awHandler) {
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewDatabaseAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewDatabaseAdapter.java
+index 5787e18535..d051b7ec9b 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewDatabaseAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewDatabaseAdapter.java
+@@ -4,7 +4,7 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.WebViewDatabase;
++import agree.webkit.WebViewDatabase;
+ 
+ import com.android.webview.chromium.WebViewChromium.ApiCall;
+ 
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewLibraryPreloader.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewLibraryPreloader.java
+index a56ea4f3f5..b9ebb63dc7 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewLibraryPreloader.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewLibraryPreloader.java
+@@ -4,7 +4,7 @@
+ 
+ package com.android.webview.chromium;
+ 
+-import android.webkit.WebViewFactory;
++import agree.webkit.WebViewFactory;
+ 
+ import org.chromium.android_webview.common.Lifetime;
+ import org.chromium.base.library_loader.NativeLibraryPreloader;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessAdapter.java
+index 8b1da3278f..2030d0b9c8 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessAdapter.java
+@@ -6,7 +6,7 @@ package com.android.webview.chromium;
+ 
+ import android.annotation.SuppressLint;
+ import android.os.Build;
+-import android.webkit.WebViewRenderProcess;
++import agree.webkit.WebViewRenderProcess;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -16,7 +16,7 @@ import org.chromium.android_webview.common.Lifetime;
+ import java.lang.ref.WeakReference;
+ import java.util.WeakHashMap;
+ 
+-@RequiresApi(Build.VERSION_CODES.Q)
++@RequiresApi(29)
+ @Lifetime.Renderer
+ class WebViewRenderProcessAdapter extends WebViewRenderProcess {
+     private static final WeakHashMap<AwRenderProcess, WebViewRenderProcessAdapter> sInstances =
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessClientAdapter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessClientAdapter.java
+index b7316c5622..d1b301ded6 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessClientAdapter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebViewRenderProcessClientAdapter.java
+@@ -5,9 +5,9 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.WebView;
+-import android.webkit.WebViewRenderProcess;
+-import android.webkit.WebViewRenderProcessClient;
++import agree.webkit.WebView;
++import agree.webkit.WebViewRenderProcess;
++import agree.webkit.WebViewRenderProcessClient;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -17,7 +17,7 @@ import org.chromium.android_webview.common.Lifetime;
+ import java.util.concurrent.Executor;
+ 
+ @Lifetime.WebView
+-@RequiresApi(Build.VERSION_CODES.Q)
++@RequiresApi(29)
+ class WebViewRenderProcessClientAdapter extends SharedWebViewRendererClientAdapter {
+     private final Executor mExecutor;
+     private final WebViewRenderProcessClient mWebViewRenderProcessClient;
+diff --git a/android_webview/glue/java/src/com/android/webview/chromium/WebkitToSharedGlueConverter.java b/android_webview/glue/java/src/com/android/webview/chromium/WebkitToSharedGlueConverter.java
+index dbf0f195b1..17ff5899e1 100644
+--- a/android_webview/glue/java/src/com/android/webview/chromium/WebkitToSharedGlueConverter.java
++++ b/android_webview/glue/java/src/com/android/webview/chromium/WebkitToSharedGlueConverter.java
+@@ -5,15 +5,15 @@
+ package com.android.webview.chromium;
+ 
+ import android.os.Build;
+-import android.webkit.CookieManager;
+-import android.webkit.SafeBrowsingResponse;
+-import android.webkit.ServiceWorkerWebSettings;
+-import android.webkit.WebMessagePort;
+-import android.webkit.WebResourceError;
+-import android.webkit.WebResourceRequest;
+-import android.webkit.WebSettings;
+-import android.webkit.WebStorage;
+-import android.webkit.WebView;
++import agree.webkit.CookieManager;
++import agree.webkit.SafeBrowsingResponse;
++import agree.webkit.ServiceWorkerWebSettings;
++import agree.webkit.WebMessagePort;
++import agree.webkit.WebResourceError;
++import agree.webkit.WebResourceRequest;
++import agree.webkit.WebSettings;
++import agree.webkit.WebStorage;
++import agree.webkit.WebView;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -68,7 +68,7 @@ public class WebkitToSharedGlueConverter {
+         return ((WebResourceErrorAdapter) error).getAwWebResourceError();
+     }
+ 
+-    @RequiresApi(Build.VERSION_CODES.O_MR1)
++    @RequiresApi(27)
+     public static Callback<AwSafeBrowsingResponse> getAwSafeBrowsingResponseCallback(
+             SafeBrowsingResponse response) {
+         return ((SafeBrowsingResponseAdapter) response).getAwSafeBrowsingResponseCallback();
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ProfileBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ProfileBoundaryInterface.java
+index 44473341a0..de439e8c01 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ProfileBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ProfileBoundaryInterface.java
+@@ -5,10 +5,10 @@
+ package org.chromium.support_lib_boundary;
+ 
+ import android.os.CancellationSignal;
+-import android.webkit.CookieManager;
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.ServiceWorkerController;
+-import android.webkit.WebStorage;
++import agree.webkit.CookieManager;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.ServiceWorkerController;
++import agree.webkit.WebStorage;
+ 
+ import org.jspecify.annotations.NullMarked;
+ import org.jspecify.annotations.Nullable;
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ServiceWorkerClientBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ServiceWorkerClientBoundaryInterface.java
+index c615d87b9a..a0e4ab68e2 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ServiceWorkerClientBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/ServiceWorkerClientBoundaryInterface.java
+@@ -4,8 +4,8 @@
+ 
+ package org.chromium.support_lib_boundary;
+ 
+-import android.webkit.WebResourceRequest;
+-import android.webkit.WebResourceResponse;
++import agree.webkit.WebResourceRequest;
++import agree.webkit.WebResourceResponse;
+ 
+ import org.jspecify.annotations.NullMarked;
+ import org.jspecify.annotations.Nullable;
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/StaticsBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/StaticsBoundaryInterface.java
+index 01c77b1ca5..493562c7e6 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/StaticsBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/StaticsBoundaryInterface.java
+@@ -6,7 +6,7 @@ package org.chromium.support_lib_boundary;
+ 
+ import android.content.Context;
+ import android.net.Uri;
+-import android.webkit.ValueCallback;
++import agree.webkit.ValueCallback;
+ 
+ import org.jspecify.annotations.NullMarked;
+ import org.jspecify.annotations.Nullable;
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebMessageListenerBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebMessageListenerBoundaryInterface.java
+index a8c87409e3..bdf6912eee 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebMessageListenerBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebMessageListenerBoundaryInterface.java
+@@ -5,7 +5,7 @@
+ package org.chromium.support_lib_boundary;
+ 
+ import android.net.Uri;
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import org.jspecify.annotations.NullMarked;
+ 
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewBuilderBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewBuilderBoundaryInterface.java
+index a8d4e70f60..e06d5d2f46 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewBuilderBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewBuilderBoundaryInterface.java
+@@ -5,7 +5,7 @@
+ package org.chromium.support_lib_boundary;
+ 
+ import android.content.Context;
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import androidx.annotation.IntDef;
+ 
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewClientBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewClientBoundaryInterface.java
+index 4ea4ac5b1e..b18db9b26c 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewClientBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewClientBoundaryInterface.java
+@@ -4,9 +4,9 @@
+ 
+ package org.chromium.support_lib_boundary;
+ 
+-import android.webkit.WebResourceRequest;
+-import android.webkit.WebResourceResponse;
+-import android.webkit.WebView;
++import agree.webkit.WebResourceRequest;
++import agree.webkit.WebResourceResponse;
++import agree.webkit.WebView;
+ 
+ import org.jspecify.annotations.NullMarked;
+ 
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderBoundaryInterface.java
+index 482c16c462..42379eb54a 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderBoundaryInterface.java
+@@ -7,9 +7,9 @@ package org.chromium.support_lib_boundary;
+ import android.net.Uri;
+ import android.os.Bundle;
+ import android.os.CancellationSignal;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebChromeClient;
+-import android.webkit.WebViewClient;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebChromeClient;
++import agree.webkit.WebViewClient;
+ 
+ import org.jspecify.annotations.NullMarked;
+ import org.jspecify.annotations.Nullable;
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderFactoryBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderFactoryBoundaryInterface.java
+index 775f152670..740fd2be06 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderFactoryBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewProviderFactoryBoundaryInterface.java
+@@ -4,7 +4,7 @@
+ 
+ package org.chromium.support_lib_boundary;
+ 
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import org.jspecify.annotations.NullMarked;
+ 
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewRendererClientBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewRendererClientBoundaryInterface.java
+index 702532e1e8..fbfc7ade83 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewRendererClientBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebViewRendererClientBoundaryInterface.java
+@@ -4,7 +4,7 @@
+ 
+ package org.chromium.support_lib_boundary;
+ 
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import org.jspecify.annotations.NullMarked;
+ 
+diff --git a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebkitToCompatConverterBoundaryInterface.java b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebkitToCompatConverterBoundaryInterface.java
+index 5d17d008d1..7aff949bdc 100644
+--- a/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebkitToCompatConverterBoundaryInterface.java
++++ b/android_webview/support_library/boundary_interfaces/src/org/chromium/support_lib_boundary/WebkitToCompatConverterBoundaryInterface.java
+@@ -4,8 +4,8 @@
+ 
+ package org.chromium.support_lib_boundary;
+ 
+-import android.webkit.WebResourceRequest;
+-import android.webkit.WebSettings;
++import agree.webkit.WebResourceRequest;
++import agree.webkit.WebSettings;
+ 
+ import org.jspecify.annotations.NullMarked;
+ 
+@@ -35,7 +35,7 @@ public interface WebkitToCompatConverterBoundaryInterface {
+     //
+     // None of the following methods can be called before the API level in which the related webkit
+     // class was introduced (e.g. API level 24 for convertServiceWorkerSettings since
+-    // android.webkit.ServiceWorkerWebSettings was introduced at API level 24).
++    // agree.webkit.ServiceWorkerWebSettings was introduced at API level 24).
+     //
+     // Note that these methods use the 'Object' class to represent webkit classes because these are
+     // post-L webkit classes. Whenever we would create a Proxy for the version of
+diff --git a/android_webview/support_library/callback/java/src/org/chromium/support_lib_callback_glue/SupportLibWebViewContentsClientAdapter.java b/android_webview/support_library/callback/java/src/org/chromium/support_lib_callback_glue/SupportLibWebViewContentsClientAdapter.java
+index c7624a461c..096e73e650 100644
+--- a/android_webview/support_library/callback/java/src/org/chromium/support_lib_callback_glue/SupportLibWebViewContentsClientAdapter.java
++++ b/android_webview/support_library/callback/java/src/org/chromium/support_lib_callback_glue/SupportLibWebViewContentsClientAdapter.java
+@@ -4,10 +4,10 @@
+ 
+ package org.chromium.support_lib_callback_glue;
+ 
+-import android.webkit.WebResourceRequest;
+-import android.webkit.WebResourceResponse;
+-import android.webkit.WebView;
+-import android.webkit.WebViewClient;
++import agree.webkit.WebResourceRequest;
++import agree.webkit.WebResourceResponse;
++import agree.webkit.WebView;
++import agree.webkit.WebViewClient;
+ 
+ import androidx.annotation.Nullable;
+ 
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibProfile.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibProfile.java
+index 1b8e65cb80..a8d0653ca7 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibProfile.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibProfile.java
+@@ -8,10 +8,10 @@ import static org.chromium.support_lib_glue.SupportLibWebViewChromiumFactory.rec
+ 
+ import android.os.CancellationSignal;
+ import android.os.SystemClock;
+-import android.webkit.CookieManager;
+-import android.webkit.GeolocationPermissions;
+-import android.webkit.ServiceWorkerController;
+-import android.webkit.WebStorage;
++import agree.webkit.CookieManager;
++import agree.webkit.GeolocationPermissions;
++import agree.webkit.ServiceWorkerController;
++import agree.webkit.WebStorage;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibServiceWorkerClientAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibServiceWorkerClientAdapter.java
+index bf63c32e49..9036a1f326 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibServiceWorkerClientAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibServiceWorkerClientAdapter.java
+@@ -6,7 +6,7 @@ package org.chromium.support_lib_glue;
+ 
+ import static org.chromium.support_lib_glue.SupportLibWebViewChromiumFactory.recordApiCall;
+ 
+-import android.webkit.WebResourceResponse;
++import agree.webkit.WebResourceResponse;
+ 
+ import com.android.webview.chromium.WebResourceRequestAdapter;
+ 
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebMessageListenerAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebMessageListenerAdapter.java
+index 23613f466a..f314b2a8be 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebMessageListenerAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebMessageListenerAdapter.java
+@@ -5,7 +5,7 @@
+ package org.chromium.support_lib_glue;
+ 
+ import android.net.Uri;
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import org.chromium.android_webview.JsReplyProxy;
+ import org.chromium.android_webview.WebMessageListener;
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsAdapter.java
+index 7fdf0eaf8e..c64a5b7a9d 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsAdapter.java
+@@ -6,7 +6,7 @@ package org.chromium.support_lib_glue;
+ 
+ import static org.chromium.support_lib_glue.SupportLibWebViewChromiumFactory.recordApiCall;
+ 
+-import android.webkit.WebSettings;
++import agree.webkit.WebSettings;
+ 
+ import org.chromium.android_webview.AwDarkMode;
+ import org.chromium.android_webview.AwSettings;
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsNoOpAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsNoOpAdapter.java
+index 6bb6364c84..917330b11f 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsNoOpAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebSettingsNoOpAdapter.java
+@@ -6,7 +6,7 @@ package org.chromium.support_lib_glue;
+ 
+ import static org.chromium.support_lib_glue.SupportLibWebViewChromiumFactory.recordApiCall;
+ 
+-import android.webkit.WebSettings;
++import agree.webkit.WebSettings;
+ 
+ import org.chromium.support_lib_boundary.WebSettingsBoundaryInterface;
+ import org.chromium.support_lib_glue.SupportLibWebViewChromiumFactory.ApiCall;
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewBuilderAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewBuilderAdapter.java
+index af3a17e0a3..99a34a130f 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewBuilderAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewBuilderAdapter.java
+@@ -5,7 +5,7 @@
+ package org.chromium.support_lib_glue;
+ 
+ import android.content.Context;
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import androidx.annotation.Nullable;
+ 
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromium.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromium.java
+index 4d8acbd94c..de6e9f8155 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromium.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromium.java
+@@ -9,10 +9,10 @@ import static org.chromium.support_lib_glue.SupportLibWebViewChromiumFactory.rec
+ import android.net.Uri;
+ import android.os.Bundle;
+ import android.os.CancellationSignal;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebChromeClient;
+-import android.webkit.WebView;
+-import android.webkit.WebViewClient;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebChromeClient;
++import agree.webkit.WebView;
++import agree.webkit.WebViewClient;
+ 
+ import androidx.annotation.Nullable;
+ 
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromiumFactory.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromiumFactory.java
+index 8ed0d3aa26..6145d6757a 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromiumFactory.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewChromiumFactory.java
+@@ -6,8 +6,8 @@ package org.chromium.support_lib_glue;
+ 
+ import android.content.Context;
+ import android.net.Uri;
+-import android.webkit.ValueCallback;
+-import android.webkit.WebView;
++import agree.webkit.ValueCallback;
++import agree.webkit.WebView;
+ 
+ import androidx.annotation.GuardedBy;
+ import androidx.annotation.IntDef;
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewRendererClientAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewRendererClientAdapter.java
+index ab6abfb0cf..d8ed9cd604 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewRendererClientAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebViewRendererClientAdapter.java
+@@ -3,7 +3,7 @@
+ // found in the LICENSE file.
+ package org.chromium.support_lib_glue;
+ 
+-import android.webkit.WebView;
++import agree.webkit.WebView;
+ 
+ import com.android.webview.chromium.SharedWebViewRendererClientAdapter;
+ 
+diff --git a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebkitToCompatConverterAdapter.java b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebkitToCompatConverterAdapter.java
+index f0c07e0bc5..047dc19c7f 100644
+--- a/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebkitToCompatConverterAdapter.java
++++ b/android_webview/support_library/java/src/org/chromium/support_lib_glue/SupportLibWebkitToCompatConverterAdapter.java
+@@ -5,14 +5,14 @@
+ package org.chromium.support_lib_glue;
+ 
+ import android.os.Build;
+-import android.webkit.CookieManager;
+-import android.webkit.SafeBrowsingResponse;
+-import android.webkit.ServiceWorkerWebSettings;
+-import android.webkit.WebMessagePort;
+-import android.webkit.WebResourceError;
+-import android.webkit.WebResourceRequest;
+-import android.webkit.WebSettings;
+-import android.webkit.WebStorage;
++import agree.webkit.CookieManager;
++import agree.webkit.SafeBrowsingResponse;
++import agree.webkit.ServiceWorkerWebSettings;
++import agree.webkit.WebMessagePort;
++import agree.webkit.WebResourceError;
++import agree.webkit.WebResourceRequest;
++import agree.webkit.WebSettings;
++import agree.webkit.WebStorage;
+ 
+ import androidx.annotation.RequiresApi;
+ 
+@@ -115,7 +115,7 @@ class SupportLibWebkitToCompatConverterAdapter implements WebkitToCompatConverte
+     }
+ 
+     @Override
+-    @RequiresApi(Build.VERSION_CODES.O_MR1)
++    @RequiresApi(27)
+     public /* SupportLibSafeBrowsingResponse */ InvocationHandler convertSafeBrowsingResponse(
+             /* SafeBrowsingResponse */ Object safeBrowsingResponse) {
+         return BoundaryInterfaceReflectionUtil.createInvocationHandlerFor(
+@@ -125,7 +125,7 @@ class SupportLibWebkitToCompatConverterAdapter implements WebkitToCompatConverte
+     }
+ 
+     @Override
+-    @RequiresApi(Build.VERSION_CODES.O_MR1)
++    @RequiresApi(27)
+     public /* SafeBrowsingResponse */ Object convertSafeBrowsingResponse(
+             /* SupportLibSafeBrowsingResponse */ InvocationHandler safeBrowsingResponse) {
+         SupportLibSafeBrowsingResponse supportLibResponse =
