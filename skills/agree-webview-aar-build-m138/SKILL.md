@@ -18,7 +18,7 @@ metadata:
 目标最低 Android 7（API 24，M138 的 `default_min_sdk_version=24` 原生默认）。
 
 **本技能是 M119 技能的并行分支**：M138 不再是 M119 的补丁直接能套的——M119 的
-6 个 patch 在 138 树上 `git apply --check` 只有 1 个能过。M138 有自己的 `patches/m138/`（2 个 patch）
+6 个 patch 在 138 树上 `git apply --check` 只有 1 个能过。M138 有自己的 `patches_m138/`（2 个 patch）
 和一套针对 138 的修复清单，见 `references/m138-baseline-build.md`。**不要混用 M119 的 patch**。
 升大版本时按约定新建技能，不改写 m119。
 
@@ -88,9 +88,9 @@ gclient runhooks
 
 ## 步骤 2：同步 agree 补丁与布局
 
-M138 用仓库 **`patches/m138/`** 两个 patch（不是 M119 的六个）：
+M138 用仓库 **`patches_m138/`** 两个 patch（不是 M119 的六个）：
 
-- `patches/m138/001.java_port.patch`：**66 个 Java 文件**
+- `patches_m138/001.java_port.patch`：**66 个 Java 文件**
   - 包名替换 `android.webkit.*` → `agree.webkit.*`（span 按 agree 仓库 `java/src/agree/webkit/` 的类名清单）
   - `WebViewDelegate` → `android.webkit.WebViewDelegateWrapper`
   - `Build.VERSION_CODES.*` → 整数字面量（含 M138 新常量 33/35/36）
@@ -99,7 +99,7 @@ M138 用仓库 **`patches/m138/`** 两个 patch（不是 M119 的六个）：
     宿主 packageInfo 查法、`MyDrawFunctor` 初始化、注释 `R.onResourcesLoaded`）
   - M138 专属：`setTextClassifier(Object)`、去掉 `autofill` 的 `@Override`、注释掉
     `mAwContents.onWebViewClientUpdated(client)` 与 `ApiImplementationLogger` 两处调用
-- `patches/m138/002.build_gn.patch`：**7 个文件**
+- `patches_m138/002.build_gn.patch`：**7 个文件**
   - `android_webview/BUILD.gn`：`source_set("agree_draw_fn_native")` + `remove_uncalled_jni=false`
   - `glue/BUILD.gn`、`support_library/BUILD.gn`、`support_library/boundary_interfaces/BUILD.gn`、
     `support_library/callback/BUILD.gn`：加 `//android_webview/agree:webkit_glue_java` dep
@@ -118,10 +118,10 @@ cp -r /home/agree/agree-webview/{BUILD.gn,java,AndroidManifest.xml,proguard.flag
 cp -r /home/agree/agree-webview/java/res_webkit/* android_webview/java/
 
 # 2. 两个 patch
-git apply --check /home/agree/agree-webview/patches/m138/001.java_port.patch
-git apply         /home/agree/agree-webview/patches/m138/001.java_port.patch
-git apply --check /home/agree/agree-webview/patches/m138/002.build_gn.patch
-git apply         /home/agree/agree-webview/patches/m138/002.build_gn.patch
+git apply --check /home/agree/agree-webview/patches_m138/001.java_port.patch
+git apply         /home/agree/agree-webview/patches_m138/001.java_port.patch
+git apply --check /home/agree/agree-webview/patches_m138/002.build_gn.patch
+git apply         /home/agree/agree-webview/patches_m138/002.build_gn.patch
 
 # 3. 校验：应为 73 个文件变更（66 Java + 5 GN + dist_aar.py + rules.gni），~ +529 / -426
 git diff --shortstat

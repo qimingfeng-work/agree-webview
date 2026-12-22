@@ -1,5 +1,7 @@
 # agree · Chromium M119 适配 patch
 
+> 本目录是 **M119 基线**那套（6 个 patch）。M138 的 patch 在同层目录 `patches_m138/`。
+
 本目录是 agree 面向 **Chromium M119** 重写的一套 patch，取代 `patches/` 目录下原始的三份 patch
 （`001.android_webview.support_library.patch` / `002.android_webview.glue.patch` /
 `003.android_webview.BUILD.gn.patch`）。

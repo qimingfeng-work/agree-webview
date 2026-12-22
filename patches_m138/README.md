@@ -1,7 +1,7 @@
 # agree · Chromium M138 适配 patch
 
 本目录是 agree 面向 **Chromium M138（138.0.7204.310）** 的移植 patch 集，
-与 `../`（M119）**并行存在、互不混用**：M119 patch 的上下文在 M138 源码树上
+与 `patches/`（M119）**同层并行、互不混用**：M119 patch 的上下文在 M138 源码树上
 已大面积失配（实测 `git apply --check` 只有 `004.callback_java` 一个能过），
 所以 M138 重新生成了一套。
 
@@ -53,11 +53,11 @@ cp -r /path/to/agree-webview/{BUILD.gn,java,AndroidManifest.xml,proguard.flags} 
 cp -r /path/to/agree-webview/java/res_webkit/* android_webview/java/
 
 # 3. 依次应用
-git apply --check /path/to/agree-webview/patches/m138/001.java_port.patch
-git apply         /path/to/agree-webview/patches/m138/001.java_port.patch
+git apply --check /path/to/agree-webview/patches_m138/001.java_port.patch
+git apply         /path/to/agree-webview/patches_m138/001.java_port.patch
 
-git apply --check /path/to/agree-webview/patches/m138/002.build_gn.patch
-git apply         /path/to/agree-webview/patches/m138/002.build_gn.patch
+git apply --check /path/to/agree-webview/patches_m138/002.build_gn.patch
+git apply         /path/to/agree-webview/patches_m138/002.build_gn.patch
 ```
 
 验证应用结果：应当 **73 个文件变更**（66 Java + 5 GN + dist_aar.py + rules.gni），
