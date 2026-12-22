@@ -1,18 +1,18 @@
-# M138 基线构建（patches_m138/ 两个 patch + 单 out 双 ABI）
+# M138 基线构建（patches/m138/ 两个 patch + 单 out 双 ABI）
 
 面向 **Chromium 138.0.7204.310**、Android 7 API 24。M119 的流程主体（sync、assets、资源 AAR）
 不变，差异都在本文件。
 
 ## patch 集与预期结果
 
-- `patches_m138/001.java_port.patch`：**66 个 Java 文件**
+- `patches/m138/001.java_port.patch`：**66 个 Java 文件**
   - 包名替换 `android.webkit.*` → `agree.webkit.*`（按 agree 仓库 `java/src/agree/webkit/` 的类名清单，只换有 agree 对应物的类）
   - `WebViewDelegate` → `android.webkit.WebViewDelegateWrapper`（glue 层 13 个文件，含 `WebViewChromiumFactoryProviderFor{O,OMR1,P,Q,R,S,T}`）
   - `Build.VERSION_CODES.{O,O_MR1,P,Q,R,S,TIRAMISU,VANILLA_ICE_CREAM,BAKLAVA}` → 整数字面量（26/27/28/29/30/31/33/35/36）
   - `CompatChanges`（API 31+）降级：`(SDK_INT >= 33) ? CompatChanges.isChangeEnabled(...) : targetSdkVersion >= 33` → `targetSdkVersion >= 33`，并删 `import android.app.compat.CompatChanges`
   - agree 定制：`WebViewChromium`（WebSettings 默认值、`MyDrawFnAccess`、`InternalAccessAdapter` 转发、注释掉 `onWebViewClientUpdated` + `ApiImplementationLogger` 两处）、`WebViewChromiumAwInit`（`MyDrawFunctor` 初始化、注释 `R.onResourcesLoaded`）、`WebViewChromiumFactoryProvider`（宿主 packageInfo 查法、去掉 `getStartupTimestamps`）
   - M138 专属：`setTextClassifier(Object)`（agree `WebViewProvider` 签名是 Object）、去掉 `autofill`/`onProvideAutofillVirtualStructure` 的 `@Override`
-- `patches_m138/002.build_gn.patch`：**7 个文件**
+- `patches/m138/002.build_gn.patch`：**7 个文件**
   - `android_webview/BUILD.gn`：`source_set("agree_draw_fn_native")` + `remove_uncalled_jni = false`
   - `glue/BUILD.gn`、`support_library/BUILD.gn`、`support_library/boundary_interfaces/BUILD.gn`、`support_library/callback/BUILD.gn`：加 `//android_webview/agree:webkit_glue_java` dep
   - `build/android/gyp/dist_aar.py` + `build/config/android/rules.gni`：`--abi-mapping`（双 ABI 单 AAR）
