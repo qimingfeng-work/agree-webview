@@ -38,6 +38,32 @@
 > 因为 `draw_functor.cc` 的 `#include` 写死了 `"android_webview/agree/java/src/draw_fn/xxx.h"`。
 > 资源 `java/res_webkit/{layout,menu}` 拷到 `src/android_webview/java/`。
 
+## 为什么 M138 只要两个 patch（而 M119 要六个）
+
+M119 的 6 个 patch 是按「生成时的修改批次」拆的，M138 合并成两个是因为整份是重新生成的：
+
+| M119 patch | 拆分的理由 | M138 里的位置 |
+|---|---|---|
+| `001.java_port.patch` (64 files) | Java 改名 + 语义改动 | `m138/001.java_port.patch`（66 files） |
+| `002.build_gn.patch` (5 files) | BUILD.gn / dist_aar.py / rules.gni | `m138/002.build_gn.patch`（7 files） |
+| `003.boundary_interfaces.BUILD.gn.patch` | 后续构建才发现的 glue dep 缺失 | 并入 `002` 的 `boundary_interfaces/BUILD.gn` hunk |
+| `004.callback_java.BUILD.gn.patch` | 同上，曾漏固化 | 并入 `002` 的 `callback/BUILD.gn` hunk |
+| `005.webview_delegate_wrapper_import.patch` | 001 漏了 import，事后补 | 改名步骤里直接产出 `import android.webkit.WebViewDelegateWrapper;` |
+| `006.glue_javac.patch` | 编译 glue 时才暴露的 javac 错 | 并入 `001`（`setTextClassifier(Object)`、去 autofill `@Override`） |
+
+**「两个」不等于「只能两个」**：M138 不是照搬 M119 的六段式，而是把「同一批语义改造」
+重新生成成 001（Java 源码面）和 002（构建配置面）两摊。要拆回六个文件在技术上也行
+（按路径把 001/002 切分即可），只是没有必要——它们必须一起应用，拆开只会多出
+「只应用了一部分」的失败模式。
+
+**M138 少了两个 M119 文件**（不是漏掉，是 M138 树里已不存在）：
+- `GlueApiHelperForO.java`（M133+ 删了 API 26 前的 helper；M119 里给它改了 3 个 hunk）
+- `DrawFunctor.java`（M119 里只加了一行 `//TODO replace with sdk` 注释，无功能改动；M138 不再改它）
+
+**M138 多了四个 M119 没有的文件**（138 新增且也引用 `android.webkit.*`，必须一起改名）：
+`ApiImplementationLogger`、`WebViewBuilderBoundaryInterface`、
+`SupportLibWebViewBuilderAdapter`、`SupportLibWebSettingsNoOpAdapter`。
+
 ## 应用方法
 
 ```bash
