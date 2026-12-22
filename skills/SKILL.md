@@ -1,5 +1,5 @@
 ---
-name: agree-webview-aar-build-m138
+name: agree-webview-aar-build
 description: "Use when building the agree WebView AAR on Chromium M138."
 version: 1.0.0
 author: Hermes Agent
@@ -17,20 +17,19 @@ metadata:
 （import 替换 `android.webkit.*`）。交付形态是 5-AAR 拆包：主 AAR（arm64+arm 双 ABI 单包）+ 4 个辅助纯资源 AAR。
 目标最低 Android 7（API 24，M138 的 `default_min_sdk_version=24` 原生默认）。
 
-**本技能是 M119 技能的并行分支**：M138 不再是 M119 的补丁直接能套的——M119 的
-6 个 patch 在 138 树上 `git apply --check` 只有 1 个能过。M138 有自己的 `patches/m138/`（2 个 patch）
-和一套针对 138 的修复清单，见 `references/m138-baseline-build.md`。**不要混用 M119 的 patch**。
-升大版本时按约定新建技能，不改写 m119。
+**本仓库只保留 M138 版本**：M119 的 6 个旧 patch 在 138 树上 `git apply --check` 只有 1 个能过，
+已被重新生成的 M138 patch 取代（见 `patches/README.md` 与 `references/baseline-build.md`）。
+升大版本时按约定新建独立技能，不改写本技能。
 
 ## When to Use
 
 - **在 Chromium 138 源码树上构建/重建 agree WebView AAR**（改代码、改版本号、换机器）
 - 排查 M138 产物缺陷（缺 assets、R.txt 空、无 res/、32 位崩溃）
-- 用户问「M138 的 patch 和 M119 差在哪」「为什么 M119 patch 套不上」 → 直接读 `references/m138-baseline-build.md`
+- 用户问「M138 的 patch 和 M119 差在哪」「为什么 M119 patch 套不上」 → 直接读 `references/baseline-build.md`
 - 运行期问题（JS 对话框、请求校验、装机黑屏）→ 先用 `references/runtime-js-dialog-chain.md`
   与 `references/runtime-request-verification.md`，它们与 Chromium 版本无关
 - 其他（包名重命名、API 下限、双 ABI、资源 AAR）→ 本技能的 `references/` 与 M119 版同构，
-  但**基线数据要按 M138 重新核对**（判据命令都在 `references/m138-baseline-build.md`）
+  但**基线数据要按 M138 重新核对**（判据命令都在 `references/baseline-build.md`）
 
 ## 产物与关键路径
 
@@ -88,9 +87,9 @@ gclient runhooks
 
 ## 步骤 2：同步 agree 补丁与布局
 
-M138 用仓库 **`patches/m138/`** 两个 patch（不是 M119 的六个）：
+M138 用仓库 **`patches/`** 两个 patch（不是 M119 的六个）：
 
-- `patches/m138/001.java_port.patch`：**66 个 Java 文件**
+- `patches/001.java_port.patch`：**66 个 Java 文件**
   - 包名替换 `android.webkit.*` → `agree.webkit.*`（span 按 agree 仓库 `java/src/agree/webkit/` 的类名清单）
   - `WebViewDelegate` → `android.webkit.WebViewDelegateWrapper`
   - `Build.VERSION_CODES.*` → 整数字面量（含 M138 新常量 33/35/36）
@@ -99,7 +98,7 @@ M138 用仓库 **`patches/m138/`** 两个 patch（不是 M119 的六个）：
     宿主 packageInfo 查法、`MyDrawFunctor` 初始化、注释 `R.onResourcesLoaded`）
   - M138 专属：`setTextClassifier(Object)`、去掉 `autofill` 的 `@Override`、注释掉
     `mAwContents.onWebViewClientUpdated(client)` 与 `ApiImplementationLogger` 两处调用
-- `patches/m138/002.build_gn.patch`：**7 个文件**
+- `patches/002.build_gn.patch`：**7 个文件**
   - `android_webview/BUILD.gn`：`source_set("agree_draw_fn_native")` + `remove_uncalled_jni=false`
   - `glue/BUILD.gn`、`support_library/BUILD.gn`、`support_library/boundary_interfaces/BUILD.gn`、
     `support_library/callback/BUILD.gn`：加 `//android_webview/agree:webkit_glue_java` dep
@@ -118,10 +117,10 @@ cp -r /home/agree/agree-webview/{BUILD.gn,java,AndroidManifest.xml,proguard.flag
 cp -r /home/agree/agree-webview/java/res_webkit/* android_webview/java/
 
 # 2. 两个 patch
-git apply --check /home/agree/agree-webview/patches/m138/001.java_port.patch
-git apply         /home/agree/agree-webview/patches/m138/001.java_port.patch
-git apply --check /home/agree/agree-webview/patches/m138/002.build_gn.patch
-git apply         /home/agree/agree-webview/patches/m138/002.build_gn.patch
+git apply --check /home/agree/agree-webview/patches/001.java_port.patch
+git apply         /home/agree/agree-webview/patches/001.java_port.patch
+git apply --check /home/agree/agree-webview/patches/002.build_gn.patch
+git apply         /home/agree/agree-webview/patches/002.build_gn.patch
 
 # 3. 校验：应为 73 个文件变更（66 Java + 5 GN + dist_aar.py + rules.gni），~ +529 / -426
 git diff --shortstat
@@ -239,7 +238,7 @@ cd /home/agree/chromium138/src && export PATH=/usr/local/bin:/usr/bin:/bin:/home
 
 ## 支持文件
 
-- `references/m138-baseline-build.md`：**M138 与 M119 的差异表、三层验收、已修编译问题清单**
+- `references/baseline-build.md`：**M138 与 M119 的差异表、三层验收、已修编译问题清单**
   （最新、M138 专属）
 - `references/evaluating-external-build-repos.md`：新版本 patch 的生成流程与三方扫描
 - `references/min-sdk-and-platform-support.md`：API 下限诊断（BuildConfig vs .note.android.ident）

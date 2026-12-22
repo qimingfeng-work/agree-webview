@@ -1,6 +1,6 @@
 # 文件说明
 
-本仓库是 agree 的**源码侧工程**：它不含 Chromium 源码，而是「叠加到 Chromium M119 源码树上的一组文件」。
+本仓库是 agree 的**源码侧工程**：它不含 Chromium 源码，而是「叠加到 Chromium M138 源码树上的一组文件」。
 把这些目录按约定放到 `src/android_webview/agree/` 下、再应用 `patches/`，就能用 GN 构建出可分发的 AAR。
 
 - 想知道**怎么在自己的 App 里用 AAR** → 看 [README.md](README.md)
@@ -40,7 +40,7 @@ AAR 构建的唯一入口，定义 7 个 target，`dist_aar("webview_aar")` 是�
 | `copy_snapshot_blob` | `copy` | 从 `$root_build_dir` 取 V8 快照，重命名为 `snapshot_blob_64.bin` 打进 AAR；64 位与 32 位共用同一份快照 |
 | `webkit_glue_resources` | `android_resources` | 编译 `java/res_webkit/` 下的 3 个 XML，`custom_package` 设为 `agree.webkit` |
 | `draw_fn_impl_jni_headers` | `generate_jni` | 由 `MyDrawFunctor.java` 的 `@NativeMethods` 生成 `MyDrawFunctorJni.java` |
-| `draw_fn_impl_java` | `android_library` | 编译 `MyDrawFunctor`，依赖 `//base:jni_java`（M119 的 JNI 注解在这个独立 target 里，不在 `base_java`） |
+| `draw_fn_impl_java` | `android_library` | 编译 `MyDrawFunctor`，依赖 `//third_party/jni_zero:jni_zero_java`（M138 的 JNI 注解在这里） |
 | `webkit_glue_java` | `android_library` | 编译 `java/src/` 下 57 个 Java 文件（BUILD.gn 里列 58 条，`LegacyErrorStrings.java` 被注释掉），是 AAR 的 Java 主体 |
 | `copy_webkit_java` | `java_library` | 只编 3 个「占位配置类」：`BuildConfig` / `ProductConfig` / `NativeLibraries` |
 | `webview_aar` | `dist_aar` | 汇总所有依赖打成 AAR：`.so`、`.pak`、`.bin`、资源、Java 类 |
@@ -102,7 +102,7 @@ WebView 的 Java 实现主体，56 个文件。包名从 `com.android.webview.ch
 | `WebViewProvider.java` | `WebView` 的接口抽象（538 行）。跨 `WebView` 与 glue 层的契约，**改签名会同时影响 glue 层 javac**，改动需同步 `006.glue_javac.patch` |
 | `WebViewFactory.java` | 顶层工厂，创建所有 WebView 实现类。`getProvider()` 反射调用 glue 层 provider 的 `create()`，并在此构造 `WebViewDelegateWrapper` 传入；`.so` 加载与内核版本判断不在这里（由 glue 层 provider 经 `NativeLibraries` 完成） |
 | `WebViewFactoryProvider.java` | 提供给系统的 provider 接口 |
-| `MyDrawFunctor.java` | 渲染 functor 的 Java 侧入口，`@JNINamespace("draw_fn")`。**`useVulkan()` 按 SDK_INT 分流**：API >= 29 走 Vulkan（M119 要求 Vulkan 1.1，Android 10 才满足），API < 29 走 GL/EGL |
+| `MyDrawFunctor.java` | 渲染 functor 的 Java 侧入口，`@JNINamespace("draw_fn")`。**`useVulkan()` 按 SDK_INT 分流**：API >= 29 走 Vulkan（系统要求 Vulkan 1.1，Android 10 才满足），API < 29 走 GL/EGL |
 
 ### 3.2 版本隔离类（API 兼容的关键手法）
 
@@ -159,7 +159,7 @@ WebView 的渲染走 functor 机制：Java 侧拿到一张函数表，native 侧
 | `allocator.h` / `allocator.cc` | `FunctorData` 与 `Allocator`：管理 draw functor 的共享内存块分配 |
 | `overlays_manager.h` / `.cc` | `OverlaysManager`：管理 overlay surface（视频、WebGL 等独立合成层）。定义了 `AwDrawFn_DrawGLParams` / `AwDrawFn_DrawVkParams` 两个参数结构 |
 
-**这两个路径的分流是 M119 在低版本 Android 上的关键**：M119 的 Vulkan 后端要求 Vulkan 1.1，Android 10 的兼容性定义才强制 1.1；Android 7/8/9 只有 Vulkan 1.0，loader 无法初始化，必须走 GL 路径（与官方 WebView 低版本同款方案）。
+**这两个路径的分流是低版本 Android 上的关键**：Vulkan 后端要求 Vulkan 1.1，Android 10 的兼容性定义才强制 1.1；Android 7/8/9 只有 Vulkan 1.0，loader 无法初始化，必须走 GL 路径（与官方 WebView 低版本同款方案）。
 
 分流点由 `MyDrawFunctor.useVulkan()` 决定，`getDrawFnFunctionTable(useVulkan)` 与 `init(useVulkan)` 都接收这个布尔值。**改这里会同时影响 Java 与 native 两侧**，需要重编 `.so`。
 
@@ -181,49 +181,45 @@ WebView 内部用到的资源，`custom_package = agree.webkit`：
 
 ## 七、`patches/`
 
-叠加到 Chromium M119 源码树的补丁，**按序号顺序应用**。完整说明见 [patches/README.md](patches/README.md)。
+叠加到 Chromium M138 源码树的补丁，**按序号顺序应用**。完整说明见 [patches/README.md](patches/README.md)。
 
 | 文件 | 覆盖内容 |
 |---|---|
-| `001.java_port.patch` | 64 个 Java 文件：包名替换 + agree 定制 + API 26 兼容改造（~104 KB，最大的一个） |
-| `002.build_gn.patch` | 3 个 `BUILD.gn` + `dist_aar.py` + `rules.gni`（`--abi-mapping` 双 ABI） |
-| `003.boundary_interfaces.BUILD.gn.patch` | `boundary_interface_java` 加 `webkit_glue_java` dep |
-| `004.callback_java.BUILD.gn.patch` | `callback_java` 加 `webkit_glue_java` dep |
-| `005.webview_delegate_wrapper_import.patch` | `WebViewChromiumFactoryProvider.java` 补 `WebViewDelegateWrapper` 的 import |
-| `006.glue_javac.patch` | glue 层 javac 修复：`setTextClassifier` 形参改 `Object`、去掉 autofill 的 `@Override`、`onPageCommitVisible` 直连 |
+| `001.java_port.patch` | 66 个 Java 文件：包名替换 + `WebViewDelegateWrapper` + API 26 兼容 + agree 定制 + M138 专属修复（~126 KB） |
+| `002.build_gn.patch` | 7 个文件：`android_webview/BUILD.gn`（`agree_draw_fn_native`）、4 个 `BUILD.gn` 的 `webkit_glue_java` dep、`dist_aar.py` + `rules.gni`（`--abi-mapping` 双 ABI） |
 
 应用方法：
 
 ```bash
 cd /path/to/chromium/src
 
-# 确认处于干净的 M119 源码树
+# 确认处于干净的 M138 源码树
 git status --short          # 应为空
 
-# 逐个 check + apply（006 补齐后 git apply 会自动处理）
-for p in ../agree/patches/00*.patch; do
+# 逐个 check + apply
+for p in ../agree-webview/patches/00*.patch; do
   git apply --check "$p" && git apply "$p" || { echo "FAILED: $p"; break; }
 done
 ```
 
-**验证**：全部应用后应为 71 个文件变更（64 Java + 5 GN + 2 其他）。
-
-003 / 004 之所以存在，是因为 001 把两处 import 改成了新包名，但没有对应加 dep，javac 会报 symbol not found。004 尤其容易漏——首次构建时是在源码树里手工加的 dep，没有固化，重建时才暴露。
+**验证**：全部应用后应为 73 个文件变更（66 Java + 5 GN + 2 其他）。
 
 ---
 
 ## 八、`skills/`
 
-`agree-webview-aar-build-m119.tar.gz`：构建流程的 Hermes 技能快照，含 56KB 的 `SKILL.md` 和 9 个打包脚本（`assemble_aar.py`、`make_res_aars.py`、`recompress_aar.py`、`merge_aars.py` 等）。
+`skills/SKILL.md` + `skills/references/` + `skills/scripts/`：构建流程的 Hermes 技能（M138）。
 
-**这是给 AI 助手用的操作手册，不参与构建**。想了解构建细节可以直接解压读：
+**这是给 AI 助手用的操作手册，不参与构建**。目录布局：
 
-```bash
-tar -xzf skills/agree-webview-aar-build-m119.tar.gz -C /tmp
-ls /tmp/agree-webview-aar-build-m119/scripts/
+```
+skills/
+├── SKILL.md                    # 构建全流程（sync → patch → gn gen → ninja → 打包）
+├── references/                 # 踩坑记录与专题（baseline-build.md 是 M138 基线与验收）
+└── scripts/                    # 打包脚本（assemble_aar.py / make_res_aars.py / merge_aars.py …）
 ```
 
-里面的 `references/` 记录了踩过的坑：`runtime-js-dialog-chain.md`（JS dialog 调用链与 10240 截断）、`fat-multi-abi-builds.md`（双 ABI 构建）、`m119-baseline-build.md`（基线构建参数）。
+里面的 `references/` 记录了踩过的坑：`runtime-js-dialog-chain.md`（JS dialog 调用链与 10240 截断）、`fat-multi-abi-builds.md`（双 ABI 构建）、`baseline-build.md`（M138 基线构建参数与已修编译问题）。
 
 ---
 
@@ -235,7 +231,7 @@ ls /tmp/agree-webview-aar-build-m119/scripts/
 | 加一个 WebView 公开 API | 同上的类 + 同步 `WebViewProvider.java` + 检查 glue 层 javac | 否 |
 | 改渲染路径 / Vulkan 分流阈值 | `MyDrawFunctor.useVulkan()` + `java/src/draw_fn/` | **要** |
 | 改最小支持版本 | `BuildConfig.MIN_SDK_VERSION` + 核对 `.so` 的 `.note.android.ident` | 可能要（取决于内核编译时的 `default_min_sdk_version`） |
-| 改包名 | 全仓库 java/ 目录 + `patches/001/002/003/005` + BUILD.gn 的 `custom_package`/`resources_package` + manifest 的 `package` + 技能快照脚本（`port_agree_patch.py` 映射、`make_res_aars.py` 注释） | **要** |
+| 改包名 | 全仓库 java/ 目录 + `patches/001/002` + BUILD.gn 的 `custom_package`/`resources_package` + manifest 的 `package` + 技能快照脚本（`port_agree_patch.py` 映射、`make_res_aars.py` 注释） | **要** |
 | 只改构建产物组织方式 | `BUILD.gn` 的 `webview_aar` deps | 否 |
 
 验证 `.so` 的实际最低 SDK：

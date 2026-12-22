@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 **agree webview** is an embeddable WebView AAR SDK built directly from Chromium source code. Instead of relying on the device's system WebView (whose version and behaviour vary by Android release, vendor skin and Play Services updates), it packs the Chromium kernel — `libwebviewchromium.so` — inside the host app itself as a standard Android AAR. The app gets a fixed, known engine that renders identically on every supported device.
 
-- **Kernel**: Chromium **M119** (119.0.6045.214), official release build, dual ABI in one package (`arm64-v8a` + `armeabi-v7a`)
+- **Kernel**: Chromium **M138** (138.0.7204.310), official release build, dual ABI in one package (`arm64-v8a` + `armeabi-v7a`)
 - **API**: the full `android.webkit.*` surface is mirrored under `agree.webkit.*` — swap the import and existing WebView code keeps working unchanged
 - **Rendering**: hardware-accelerated, Vulkan on Android 10+ (API 29) with an automatic GL/EGL fallback for Android 7–9 (API 24–28) devices
 - **Min platform**: Android **7.0 (API 24)**
@@ -44,7 +44,7 @@ import agree.webkit.WebView;
 
 ## 3. Required build configuration
 
-The M119 kernel needs a few things from the host project that are easy to miss. Everything
+The M138 kernel needs a few things from the host project that are easy to miss. Everything
 below was found by integrating the AAR into a real app (AGP 8.x, `compileSdk 34`) and is
 still required.
 
@@ -166,7 +166,7 @@ allprojects {
 | 1.15.x | 35 |
 | 1.16+ | 36 |
 
-`compileSdk 34` is the minimum viable choice for the M119 kernel. If your project already uses
+`compileSdk 34` is the minimum viable choice for the M138 kernel. If your project already uses
 a newer `compileSdk`, only the `force` lines matter.
 
 ### 3.4 Summary
@@ -191,7 +191,7 @@ minSdkVersion     26   // 24 is the kernel's own floor; 26 is what we validated
 The kernel is running if logcat shows:
 
 ```
-I cr_WVCFactoryProvider: Loaded version=119.0.6045.214 minSdkVersion=24 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=24 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 

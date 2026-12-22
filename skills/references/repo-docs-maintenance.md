@@ -25,18 +25,13 @@
 1. **先全仓 grep 引用**：`grep -rn '<旧名>' . --include='*'`（排除 .git 输出）
 2. **构建侧文件名几乎不硬编码**：dist_aar 模板的 `android_manifest` 是 GN 变量（rules.gni），dist_aar.py 走 `--android-manifest` CLI 参数，patch/脚本极少写死文件名——先查构建树模板确认（`grep -n manifest /home/agree/chromium138/src/build/config/android/rules.gni /home/agree/chromium138/src/build/android/gyp/dist_aar.py`），确认后改名**不需要动 patch**
 3. `git mv` 旧名 新名；更新 BUILD.gn 里的引用 + FILES.md
-4. **同步技能文档**：live skill（/home/agree/.hermes/skills/software-development/chromium-agree-aar-build-m119/）的 SKILL.md 与 references/*.md 里同样 grep 旧名并替换（示例命令、拷贝清单），顺带清掉同清单里已删除文件的残留引用（如 assets/）
+4. **同步技能文档**：live skill（/home/agree/agree-webview/skills/）的 SKILL.md 与 references/*.md 里同样 grep 旧名并替换（示例命令、拷贝清单），顺带清掉同清单里已删除文件的残留引用（如 assets/）
 5. **残留检查**：`grep -rn '<旧名>' . --include='*' | grep -v '^\.git'` 应为空
 6. commit + push；下次构建直接生效
 
-## 技能快照同步（skills/*.tar.gz ↔ live skill）
+## 技能目录（skills/SKILL.md + references/ + scripts/）
 
-- 仓库 `skills/agree-webview-aar-build-m119.tar.gz` 是 live skill 目录的**再导出**，源头是 /home/agree/.hermes/skills/software-development/chromium-agree-aar-build-m119/，别直接改 tar 里的文件
-- live 技能文档有改动（或仓库改动波及技能文档）后：改 live → 重新导出 → 校验 → commit：
-  ```bash
-  cd /home/agree/.hermes/skills/software-development
-  tar -czf /home/agree/agree-webview/skills/agree-webview-aar-build-m119.tar.gz --exclude='__pycache__' chromium-agree-aar-build-m119
-  mkdir -p /tmp/t && tar -xzf /home/agree/agree-webview/skills/agree-webview-aar-build-m119.tar.gz -C /tmp/t \
-    && diff -r chromium-agree-aar-build-m119 /tmp/t/chromium-agree-aar-build-m119
-  ```
-- 校验时 live 目录多一个 `scripts/__pycache__` 是正常的（导出时排除）；出现任何其他 diff 说明源与导出版不同步，先解决再 commit
+- 仓库 `skills/` 目录就是技能本体：`SKILL.md`、`references/`、`scripts/`，没有 tar 包
+- 改技能文档后直接 commit；文中所有示例路径以仓库内实际路径为准（`patches/001.java_port.patch` 等）
+- 若某处还写着 `agree-webview-aar-build-m119.tar.gz` 或 `patches/m138/` 这类旧路径，
+  说明是历史残留，改成当前布局即可

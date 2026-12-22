@@ -4,7 +4,7 @@
 
 **agree webview** 是一套直接从 Chromium 源码构建的可内嵌 WebView AAR SDK。它不依赖设备的系统 WebView（其版本和行为会随 Android 版本、厂商定制、Play 服务更新而变化），而是把 Chromium 内核——`libwebviewchromium.so`——以标准 Android AAR 的形式打进宿主 App 自身。App 因此拥有一个版本固定、行为确定的引擎，在所有受支持设备上渲染表现一致。
 
-- **内核**：Chromium **M119**（119.0.6045.214），官方 release 构建，单包双 ABI（`arm64-v8a` + `armeabi-v7a`）
+- **内核**：Chromium **M138**（138.0.7204.310），官方 release 构建，单包双 ABI（`arm64-v8a` + `armeabi-v7a`）
 - **API**：完整的 `android.webkit.*` 接口镜像到 `agree.webkit.*` 下——替换 import 即可，现有 WebView 代码无需改动
 - **渲染**：硬件加速，Android 10+（API 29）走 Vulkan，Android 7–9（API 24–28）自动回退 GL/EGL
 - **最低平台**：Android **7.0（API 24）**
@@ -44,7 +44,7 @@ import agree.webkit.WebView;
 
 ## 3. 必需的构建配置
 
-M119 内核对宿主工程有几个容易遗漏的要求。以下每一项都是在真实 App（AGP 8.x、`compileSdk 34`）集成中踩出来的，且至今仍然必需。
+M138 内核对宿主工程有几个容易遗漏的要求。以下每一项都是在真实 App（AGP 8.x、`compileSdk 34`）集成中踩出来的，且至今仍然必需。
 
 ### 3.1 `app/build.gradle` —— 打包配置
 
@@ -158,7 +158,7 @@ allprojects {
 | 1.15.x | 35 |
 | 1.16+ | 36 |
 
-`compileSdk 34` 是 M119 内核的最低可行选择。如果工程已经用了更高的 `compileSdk`，只需关注上面的 `force` 行。
+`compileSdk 34` 是 M138 内核的最低可行选择。如果工程已经用了更高的 `compileSdk`，只需关注上面的 `force` 行。
 
 ### 3.4 汇总
 
@@ -182,7 +182,7 @@ minSdkVersion     26   // 24 是内核自身的下限；26 是我们实测验证
 logcat 出现以下日志即说明内核已运行：
 
 ```
-I cr_WVCFactoryProvider: Loaded version=119.0.6045.214 minSdkVersion=24 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=24 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 
