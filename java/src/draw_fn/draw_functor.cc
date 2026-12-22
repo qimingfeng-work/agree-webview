@@ -74,7 +74,7 @@ void SetColorSpace(T* params) {
 }
 
 // GL 渲染路径（从官方 test/shell 的 ContextManagerGL 移植，适配 DrawFunctor 基类）。
-// 用于 Android 8/9（API <29，Vulkan 1.0 loader 无法满足 M119 的 Vulkan 1.1 要求）等
+// 用于 Android 8/9（API <29，Vulkan 1.0 loader 无法满足 Vulkan 1.1 要求）等
 // 设备；官方 WebView 在低版本上也是走 GL/EGL 渲染。
 class MyDrawFunctorGL : public DrawFunctor {
  public:

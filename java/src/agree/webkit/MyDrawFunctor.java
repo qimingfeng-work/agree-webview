@@ -16,9 +16,9 @@ public class MyDrawFunctor {
     private final long mMyDrawFunctor;
 
     /**
-     * 渲染路径选择：Android 10 (API 29) 起用 Vulkan（M119 的 Vulkan 系统要求 1.1，
+     * 渲染路径选择：Android 10 (API 29) 起用 Vulkan（Vulkan 系统要求 1.1，
      * Android 10 的兼容性定义要求 Vulkan 1.1）；API < 29（Android 7/8/9，Vulkan 1.0
-     * loader 无法初始化 M119 的 Vulkan 1.1）走 GL/EGL 路径（官方 WebView 低版本同款）。
+     * loader 无法初始化 Vulkan 1.1）走 GL/EGL 路径（官方 WebView 低版本同款）。
      */
     private static boolean useVulkan() {
         return Build.VERSION.SDK_INT >= 29;
