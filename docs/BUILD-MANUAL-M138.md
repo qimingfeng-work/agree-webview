@@ -1,10 +1,4 @@
-## agree webview 构建指引
-
-> ⚠️ **注意：本文档面向 Chromium M119。** 本仓库现已只保留 M138 版本，
-> M119 的 patch / skill 文件已删除（需要时可从 git 历史取回）。
-> 本文档暂时保留，作为编写 **M138 版构建手册** 的蓝本；138 手册完成后删除本文档。
-> 文中的 `patches/`、`skills/` 布局与 M119 的 patch 文件名均按 M119 时期书写，不要在 138 上照做。
-
+## agree webview 构建指引（Chromium M138）
 
 面向场景：**一台全新的 Ubuntu 云主机，从零开始，手动一步步编出交付用的 5-AAR 套件。**
 
@@ -12,14 +6,33 @@
 
 | 变量 | 本文取值 | 说明 |
 |---|---|---|
-| Chromium 根 | `$HOME/chromium119` | 放 `.gclient` 与 `src/` |
-| 源码树 | `$HOME/chromium119/src` | 后面所有 `git apply` / `gn gen` 都在这里 |
+| Chromium 根 | `$HOME/chromium138` | 放 `.gclient` 与 `src/` |
+| 源码树 | `$HOME/chromium138/src` | 后面所有 `git apply` / `gn gen` 都在这里 |
 | depot_tools | `$HOME/depot_tools` | 按本文位置克隆，别放别处 |
 | 定制仓库 | `$HOME/agree-webview` | `qimingfeng-work/agree-webview` |
-| 构建输出 | `$HOME/chromium119/src/out/AarRelease` | 单 out 双 ABI |
+| 构建输出 | `$HOME/chromium138/src/out/AarRelease` | 单 out 双 ABI |
 | 交付目录 | `$HOME/dist` | 只放最终 AAR |
 
-> 时间与磁盘预期（先看清再开工）：源码 sync 约 1–3 小时（视带宽）、全量编译 2–6 小时、`out/` 峰值约 24 GB、源码树约 34 GB。**磁盘准备 ≥ 100 GB，内存 ≥ 16 GB 并配 16 GB swap。**
+> 时间与磁盘预期（先看清再开工）：源码 sync 约 1–3 小时（视带宽）、全量编译 3–8 小时、`out/` 峰值约 24 GB、源码树约 35 GB。**磁盘准备 ≥ 100 GB，内存 ≥ 16 GB 并配 16 GB swap。**
+
+### 与 M119 手册的差异一览（先看这张表再往下读）
+
+| 项 | M119 | M138 |
+|---|---|---|
+| 版本号 | `119.0.6045.214` | `138.0.7204.310` |
+| 源码树目录 | `$HOME/chromium119` | `$HOME/chromium138` |
+| patch 数 | 6 个（`001`~`006`） | **2 个**（`001.java_port.patch`、`002.build_gn.patch`） |
+| patch 变更文件数 | 71 | **73**（66 Java + 5 GN + `dist_aar.py` + `rules.gni`） |
+| gn args 额外参数 | 无 | **必须加** `clang_use_default_sample_profile=false` |
+| gn gen 目标数 | — | `75383 targets from 4014 files` |
+| `MyDrawFunctor.java` 注解包 | `org.chromium.base.annotations.*` | `org.jni_zero.*` |
+| agree 的 java deps | `//base:jni_java` + `test_mocker_java` | `//third_party/jni_zero:jni_zero_java` |
+| `WebViewDelegate` | — | `android.webkit.WebViewDelegateWrapper`（glue 13 个文件） |
+| `VERSION_CODES` 常量 | 到 `S`(31) | 多了 `TIRAMISU`(33)、`VANILLA_ICE_CREAM`(35)、`BAKLAVA`(36) |
+| aapt2 / android.jar | build-tools `34.0.0` / `android-34` | build-tools **`36.0.0`** / **`android-36`** |
+| WebViewDelegateWrapper | 无 | 有（M138 新增） |
+| 全量 edge 数 | ~88,555 | **101,424**（首轮） |
+| `GlueApiHelperForO.java` | 存在 | **已删**（只剩 `{OMR1,P,Q,R}`） |
 
 ### 第 0 章　开工前硬性检查（3 分钟，能省掉几小时的返工）
 
@@ -84,7 +97,9 @@ sudo apt-get install -y libc6-i386 lib32gcc-s1
 
 #### 0.5　Python 必须 3.8–3.11（不能是 3.12+）
 
-M119 的构建脚本用 `imp` 模块，Python 3.12 已移除。系统是 3.12/3.13/3.14 的话，构建跑到两万多个 edge 才炸 `ModuleNotFoundError: No module named 'imp'`。
+M138 的构建脚本仍用 `imp` 模块（Python 3.12 已移除），且 `jinja_template.py` 在 3.14 上会报
+`TypeError: %i format: a real number is required, not dict`。系统是 3.12/3.13/3.14 的话，
+构建跑到一半才炸。
 
 先看当前版本：
 
@@ -109,6 +124,8 @@ sudo ln -sf "$PY311" /usr/local/bin/python3
 ```
 
 > 判断标准只有一条：**`/usr/local/bin/python3 --version` 落在 3.8–3.11 之间，且 `import imp` 成功**。
+> 构建时 PATH 必须把 `/usr/local/bin` 放前面（`PATH=/usr/local/bin:/usr/bin:/bin:$HOME/depot_tools`），
+> 否则 `gn gen` / ninja 的 python 会落到系统 3.14。
 
 #### 0.6　gperf 必须 3.1
 
@@ -148,17 +165,17 @@ export DEPOT_TOOLS_UPDATE=0
 EOF
 ```
 
-### 第 2 章　拉取 Chromium M119 源码
+### 第 2 章　拉取 Chromium M138 源码
 
-#### 2.1　生成 .gclient（固定 119.0.6045.214 快照）
+#### 2.1　生成 .gclient（固定 138.0.7204.310 快照）
 
 ```bash
-mkdir -p $HOME/chromium119 && cd $HOME/chromium119
+mkdir -p $HOME/chromium138 && cd $HOME/chromium138
 cat > .gclient <<'EOF'
 solutions = [
   {
     "name": "src",
-    "url": "https://chromium.googlesource.com/chromium/src.git@119.0.6045.214",
+    "url": "https://chromium.googlesource.com/chromium/src.git@138.0.7204.310",
     "deps_file": "DEPS",
     "managed": False,
     "custom_deps": {},
@@ -169,32 +186,37 @@ target_os = ["android"]
 EOF
 ```
 
-`managed=False` + `@119.0.6045.214` = 钉死版本快照，不跟分支漂移。**版本号必须精确到这个 SHA-tag，不能写 `119`。**
+`managed=False` + `@138.0.7204.310` = 钉死版本快照，不跟分支漂移。**版本号必须精确到这个 tag，不能写 `138`。**
 
 #### 2.2　跑 sync（必须脱离会话，防止 SSH 掉线中断）
 
-sync 会被 OOM 杀、也会被 SSH 掉线杀。用 `nohup setsid` 脱离会话跑，全程以当前用户身份运行（**不要加 `sudo`**，否则几十 GB 文件会变成 root 所有，后面 `git apply` / `gn gen` 全部权限报错）：
+sync 会被 OOM 杀、也会被 SSH 掉线杀。用 `nohup setsid` 脱离会话跑，全程以当前用户身份运行（**不要加 `sudo`**，否则几十 GB 文件会变成 root 所有，后面 `git apply` / `gn gen` 全部权限报错）。
+
+需要代理才能访问 `chromium.googlesource.com`（直连不通）：
 
 ```bash
-cd $HOME/chromium119
+cd $HOME/chromium138
 export PATH=$HOME/depot_tools:$PATH
 export DEPOT_TOOLS_UPDATE=0
+export http_proxy=http://10.20.3.100:7897 https_proxy=http://10.20.3.100:7897
+export no_proxy=localhost,127.0.0.1,::1
 
-nohup setsid gclient sync -D --no-history -j8 > sync.log 2>&1 < /dev/null &
+nohup setsid gclient sync --no-history --nohooks --jobs 8 > sync.log 2>&1 < /dev/null &
 echo "PID: $!"
 ```
 
-三个要点：
+四个要点：
 
 - `setsid` 让进程脱离当前终端会话，SSH 断开不会收到 SIGHUP
 - `nohup` 兜底挡掉挂断信号
 - `export PATH` 必须在**同一个 shell** 里先执行——`setsid` 启动的子进程继承的是启动它的那个 shell 的环境，换个终端窗口跑就找不到 `gclient`
+- **`--no-history` + `--nohooks`**：M138 只拉这个 tag 的源码（depth=1），不拉 git 历史，省掉约 70 GiB / 3000 万对象；hooks 在 sync 之后单独跑（见 2.3）
 
 查看进度：
 
 ```bash
-tail -f $HOME/chromium119/sync.log     # 每 10 秒一行 "Still working on: src"
-du -sm $HOME/chromium119/src           # 数字在涨 = 正常下载
+tail -f $HOME/chromium138/sync.log
+du -sm $HOME/chromium138/src           # 数字在涨 = 正常下载
 ps -ef | grep -E "gclient|cipd" | grep -v grep
 ```
 
@@ -207,17 +229,27 @@ ps -ef | grep -E "gclient|cipd" | grep -v grep
 ps -ef | grep -E "gclient|cipd" | grep -v grep || echo "无同步进程"
 
 # 2) 日志有收尾输出
-grep -E "Running hooks|Syncing projects: 100%" $HOME/chromium119/sync.log | tail -3
+grep -E "Syncing projects: 100%|finished" $HOME/chromium138/sync.log | tail -3
 
-# 3) NDK 拉全
-ls $HOME/chromium119/src/third_party/android_toolchain/ndk/sysroot/usr/include | head -3
+# 3) 源码树版本正确（不要拿 .gclient_entries 判完成，它会提前写）
+cat $HOME/chromium138/src/chrome/VERSION   # MAJOR=138 MINOR=0 BUILD=7204 PATCH=310
 ```
 
-第 3 项在拉主仓库阶段（`src` 约 27 GB）尚未出现属正常，进程在跑且 `du` 在涨即继续等待。
+> M138 的树：`src/` 约 35 GB（168 个 git 依赖 + 169 个 CIPD 包）。
+> CIPD NDK 是精简版，完整性以 `sysroot/usr/include` 存在为准。
 
-> M119 的 CIPD NDK 是精简版（约 913 MB，`bin/` 里只有 lldb，编译器用树内 llvm-build）。完整性以 `sysroot/usr/include` 存在为准。
+#### 2.3　sync 完成后跑 hooks
 
-#### 2.3　sync 失败/中断怎么办
+`--nohooks` 跳过的 hook 要补上（生成 `build/util/LASTCHANGE` 等产物，缺了 `gn gen` 会报缺文件）：
+
+```bash
+cd $HOME/chromium138
+export PATH=$HOME/depot_tools:$PATH DEPOT_TOOLS_UPDATE=0
+export http_proxy=http://10.20.3.100:7897 https_proxy=http://10.20.3.100:7897
+gclient runhooks
+```
+
+#### 2.4　sync 失败/中断怎么办
 
 直接续跑，**不要删 src**（已下的 git 对象全部可复用）：
 
@@ -226,12 +258,14 @@ ls $HOME/chromium119/src/third_party/android_toolchain/ndk/sysroot/usr/include |
 ps -ef | grep -E "gclient|cipd" | grep -v grep    # 有输出说明还在跑
 
 # 清掉 gclient 的完成标记（它会提前写，导致误判）
-rm -f $HOME/chromium119/.gclient_entries
+rm -f $HOME/chromium138/.gclient_entries
 
 # 重跑 2.2 的 nohup setsid 命令即可
 ```
 
-反复在同一个大 dep 上被杀（典型元凶 `VK-GL-CTS`）→ 先单独手工拉那个 dep 再续跑。细节见仓库技能包 `references/sync-recovery.md`。
+反复在同一个大 dep 上被杀（典型元凶 `VK-GL-CTS`）→ 先单独手工拉那个 dep 再续跑。细节见仓库技能包 `skills/references/sync-recovery.md`。
+
+gclient 报 `Conflicting directory ... moved to .../_bad_scm/...` 是**自动改名保存**（WARNING 不是失败），之后会重新 clone 干净树；不需要人工处理。
 
 ### 第 3 章　拉取 agree-webview 定制仓库
 
@@ -241,17 +275,17 @@ git clone https://github.com/qimingfeng-work/agree-webview.git
 cd agree-webview && git log --oneline -1     # 记下这次构建用的 commit
 ```
 
-**M119 的修正已全部固化在仓库里**（patch + 自研源码），clone 下来就能直接用，不需要自己再改源码。
+**M138 的修正已全部固化在仓库里**（2 个 patch + 自研源码），clone 下来就能直接用，不需要自己再改源码。
 
 #### 3.1　把打包脚本取出来
 
-打包脚本（补 assets、切辅助 AAR）不在仓库根目录，在技能包目录下：
+打包脚本（补 assets、切辅助 AAR）在 `skills/scripts/` 下，reference 在 `skills/references/`：
 
 ```bash
 cd $HOME/agree-webview
 mkdir -p $HOME/scripts $HOME/references
-cp -r skills/agree-webview-aar-build-m119/scripts/* $HOME/scripts/
-cp -r skills/agree-webview-aar-build-m119/references/* $HOME/references/
+cp -r skills/scripts/* $HOME/scripts/
+cp -r skills/references/* $HOME/references/
 ls $HOME/scripts/
 ```
 
@@ -264,23 +298,20 @@ ls $HOME/scripts/
 #### 4.1　先确认树是干净的
 
 ```bash
-cd $HOME/chromium119/src
-git status --short        # 必须为空
+cd $HOME/chromium138/src
+git status --short        # 必须为空（未跟踪的只有 sync 产生的 gen 产物）
 git rev-parse HEAD        # 记录一下
 ```
 
-#### 4.2　六个 patch 依次 `--check` + `apply`
+#### 4.2　两个 patch 依次 `--check` + `apply`
+
+M138 只需 **2 个** patch（不是 M119 的 6 个）：
 
 ```bash
-cd $HOME/chromium119/src
+cd $HOME/chromium138/src
 P=$HOME/agree-webview/patches
 
-for f in 001.java_port.patch \
-         002.build_gn.patch \
-         003.boundary_interfaces.BUILD.gn.patch \
-         004.callback_java.BUILD.gn.patch \
-         005.webview_delegate_wrapper_import.patch \
-         006.glue_javac.patch; do
+for f in 001.java_port.patch 002.build_gn.patch; do
   echo "=== $f ==="
   if git apply --check "$P/$f"; then
     git apply "$P/$f" && echo "OK $f" || { echo "APPLY FAILED $f"; break; }
@@ -290,13 +321,13 @@ for f in 001.java_port.patch \
 done
 ```
 
-**必须是「检查 → 应用 → 下一个」的串行流程。** 任一 patch 失败立刻 `break`，不要继续往下打——后面的 patch 建立在前面已应用的基础上，队列一旦断了，后续检查会全部失配，报出与实际无关的 FAILED。
+**必须是「检查 → 应用 → 下一个」的串行流程。** 任一 patch 失败立刻 `break`，不要继续往下打。
 
-> `001` 是 64 个 Java 文件的大补丁（约 100 KB），`git apply --check` 会跑几秒，正常。
+> `001` 是 66 个 Java 文件的大补丁（约 126 KB），`git apply --check` 会跑几秒，正常。
 
-#### 4.3　验证：应当正好 71 个文件变更
+#### 4.3　验证：应当正好 73 个文件变更
 
-**必须在做第 5 章之前验证**——第 5 章会把 `android_webview/agree/` 作为未跟踪目录塞进 `git status`，届时数字不再是 71。
+**必须在做第 5 章之前验证**——第 5 章会把 `android_webview/agree/` 作为未跟踪目录塞进 `git status`，届时数字不再是 73。
 
 ```bash
 git diff --stat | tail -1
@@ -305,28 +336,36 @@ git diff --stat | tail -1
 期望：
 
 ```
- 71 files changed, 527 insertions(+), 301 deletions(-)
+ 73 files changed, 529 insertions(+), 426 deletions(-)
 ```
 
-71 = 64 个 Java + 5 个 BUILD.gn + `dist_aar.py` + `rules.gni`。文件数差一个就说明有 patch 没打上，回看 4.2 的哪个 `FAILED`。行数 +527/−301 与本文记录一致即可，不必苛求精确（patch 自身实现细节会造成小幅差异）。
+73 = 66 个 Java + 5 个 BUILD.gn + `dist_aar.py` + `rules.gni`。文件数差一个就说明有 patch 没打上，回看 4.2 的哪个 `FAILED`。
 
 不要用 `git status --short | wc -l` 判断：它会把未跟踪目录按目录折叠成一行，且有新增文件时也计入，数字不可靠。
 
 | patch | 干的事 |
 |---|---|
-| 001 | 64 个 Java：`android.webkit.*` → `agree.webkit.*` 包名替换、`WebViewDelegate` → `WebViewDelegateWrapper` 抽象、API 26 兼容（`VERSION_CODES` 常量换数字、`CompatChanges` 降级） |
-| 002 | `android_webview`/`glue`/`support_library` 三个 BUILD.gn、`dist_aar.py`、`rules.gni`（双 ABI 的 `--abi-mapping`） |
-| 003 | `boundary_interface_java` 补 `webkit_glue_java` dep |
-| 004 | `callback_java` 补 `webkit_glue_java` dep |
-| 005 | `WebViewChromiumFactoryProvider` 补 `WebViewDelegateWrapper` 的 import |
-| 006 | glue 的 javac 修复（`setTextClassifier` 形参、去掉 `@Override`、`onPageCommitVisible`） |
+| 001 | 66 个 Java：`android.webkit.*` → `agree.webkit.*` 包名替换、`WebViewDelegate` → `WebViewDelegateWrapper` 抽象、API 26 兼容（`VERSION_CODES` 常量换数字、`CompatChanges` 降级）、agree 定制、M138 专属修复 |
+| 002 | `android_webview`/`glue`/`support_library`/`support_library/boundary_interfaces`/`support_library/callback` 五个 BUILD.gn、`dist_aar.py`、`rules.gni`（双 ABI 的 `--abi-mapping`） |
+
+**M138 的 001 里固化的 M138 专属修复**（编译期踩出来的，不要自己改回去）：
+
+- `WebViewChromium.setWebViewClient` 里 `mAwContents.onWebViewClientUpdated(client)` 与
+  `ApiImplementationLogger.logWebViewClientImplementation(client)` 两处形参是
+  `android.webkit.WebViewClient`，与 `agree.webkit.WebViewClient` 类型不兼容 → 已注释
+- `setTextClassifier` 形参改 `Object` + 强转（agree `WebViewProvider` 接口签名是 `Object`）
+- autofill 系列方法去掉 `@Override`（agree 版接口没有它们）
+- `WebViewChromiumAwInit` 暗色模式判断降级为 `targetSdkVersion >= 33`（吃掉 `CompatChanges`）
+
+> ⚠️ 不要重复应用 patch：`git checkout -- .` 回干净树再重来（`android_webview/agree/` 是 untracked，
+> `git checkout` 不会清它，需手动 `rm -rf android_webview/agree`）。
 
 ### 第 5 章　布置 agree 源码到源码树（两处拷贝，缺一 `gn gen` 报缺文件）
 
 #### 5.1　仓库整体拷到 `android_webview/agree/`
 
 ```bash
-cd $HOME/chromium119/src
+cd $HOME/chromium138/src
 mkdir -p android_webview/agree
 cp -r $HOME/agree-webview/{BUILD.gn,java,AndroidManifest.xml,proguard.flags} android_webview/agree/
 ls android_webview/agree/    # BUILD.gn java AndroidManifest.xml proguard.flags
@@ -355,22 +394,24 @@ android_webview/agree/
 #### 5.2　`java/res_webkit/` 并入 `android_webview/java/`
 
 ```bash
-cd $HOME/chromium119/src
+cd $HOME/chromium138/src
 cp -r $HOME/agree-webview/java/res_webkit/* android_webview/java/
 ls android_webview/java/ | head    # 应多出 layout/ menu/
 ```
 
 这一步漏掉不会让 `gn gen` 失败（GN 不检查资源文件是否存在），但会在第 9 章产 R.txt 时暴露——资源条目缺失，辅助 AAR 打出来是空的。
 
-> **不要整目录覆盖合并 `java/`。** 仓库的 `java/src/org/chromium/android_webview/ProductConfig.java` 会和树内生成逻辑冲突（M119 树该目录没有它）。只做 `res_webkit`→`java/` 这一份资源拷贝。
+> **不要整目录覆盖合并 `java/`。** 仓库的 `java/src/org/chromium/android_webview/ProductConfig.java`（以及 `BuildConfig.java`/`NativeLibraries.java`）由 agree 的 `BUILD.gn` 显式列出，必须拷到 `android_webview/agree/` 下——只做 `res_webkit`→`java/` 这一份资源拷贝。
 
-#### 5.3　确认 draw_fn 已带 M119 适配
+#### 5.3　确认 draw_fn 与注解包已是 M138 适配版
 
 ```bash
-grep -l "gr_vk_memory_allocator_impl.h" $HOME/chromium119/src/android_webview/agree/java/src/draw_fn/*.cc
+grep -l "gr_vk_memory_allocator_impl.h" $HOME/chromium138/src/android_webview/agree/java/src/draw_fn/*.cc
+grep -n "org.jni_zero" $HOME/chromium138/src/android_webview/agree/java/src/agree/webkit/MyDrawFunctor.java
 ```
 
-有输出 = 仓库里的 draw_fn 是 M119 适配版（`gpu/ganesh/*`→`gpu/*`、`GrVkBackendContext`、5 字段函数表等 8 处差异已改好）。**这一步不用你做，仓库里已经是改好的**，只是确认一下没有拷错版本。
+有输出 = 仓库里的版本已经是 M138 适配的（draw_fn 的 `gpu/ganesh/*`→`gpu/*`、
+`MyDrawFunctor` 的 `@JNINamespace/@NativeMethods` 用 `org.jni_zero`）。**这一步不用你做，仓库里已经是改好的**，只是确认一下没有拷错版本。
 
 #### 5.4　两处拷贝改完，才能进第 6 章
 
@@ -379,21 +420,33 @@ grep -l "gr_vk_memory_allocator_impl.h" $HOME/chromium119/src/android_webview/ag
 ### 第 6 章　gn gen（第一道验收关口，几秒出结果）
 
 ```bash
-cd $HOME/chromium119/src
-export PATH=$HOME/depot_tools:$PATH DEPOT_TOOLS_UPDATE=0
+cd $HOME/chromium138/src
+export PATH=/usr/local/bin:/usr/bin:/bin:$HOME/depot_tools DEPOT_TOOLS_UPDATE=0
 
-gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_official_build=true chrome_pgo_phase=0 use_gio=false'
+./buildtools/linux64/gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_debug=false is_official_build=true chrome_pgo_phase=0 use_gio=false clang_use_default_sample_profile=false'
 ```
 
 参数含义：
 
 - `target_os="android"` —— 必填。不写默认构 host（Linux 桌面），headless 服务器会挂在 pkg-config/atk
 - `target_cpu="arm64"` —— **只要一个 out**。`enable_agree_arm` 默认 true + `abi_mapping` 会在同一次构建里产出 arm64-v8a + armeabi-v7a 双 ABI
-- `is_official_build=true` —— 这才是 release（同时 `is_debug=false`）
+- `is_debug=false` + `is_official_build=true` —— release 构建
 - `chrome_pgo_phase=0` —— 跳过 PGO
 - `use_gio=false` —— 少 host 依赖
-- **不要加** `android_static_analysis`。M119 官方构建默认就是 `"off"`，显式设置没有收益
-- **不要改** `default_min_sdk_version`。M119 默认就是 24，原生支持 Android 7
+- **`clang_use_default_sample_profile=false` —— M138 必需（M119 不需要）**：M138 的
+  `build/config/compiler/BUILD.gn` 在 `is_official_build + chrome_pgo_phase=0` 下会去要
+  `chrome/android/profiles/afdo.prof`（AFDO/PGO profile），源码树里没有这个文件 →
+  ninja 报 `afdo.prof, needed by ... missing and no known rule`。关掉默认 profile 即可
+- **不要加** `android_static_analysis`。M138 官方构建默认就是 `"build_server"`（PGO 关掉后不阻塞），显式设置没有收益
+- **不要改** `default_min_sdk_version`。M138 的 `default_min_sdk_version` 原生就是 26，要降到 24 靠的是 `agree` 的 `BuildConfig.MIN_SDK_VERSION = 24` + patch（AAR 场景由 `agree` 的 manifest 控制），不要改这个 gn 变量
+
+- 用 `./buildtools/linux64/gn`（树内自带），不要用 depot_tools 的 gn
+
+**成功输出**：
+
+```
+Done. Made 75383 targets from 4014 files in 48394ms
+```
 
 #### 6.1　验证双 ABI 在图里
 
@@ -410,22 +463,37 @@ android_clang_arm/libwebviewchromium.so: android_clang_arm_solink
 
 只有一条 = 双 ABI 没生效，别开始编译（会白等几小时才发现只有单 ABI）。
 
-### 第 7 章　编译（第二道关口，2–6 小时）
+#### 6.2　javac 关口（可选但强烈建议，几分钟出结果，能提前发现 Java 名引用问题）
+
+```bash
+./third_party/ninja/ninja -C out/AarRelease -j8 \
+  android_webview/glue:glue_java__compile_java \
+  android_webview/support_library:support_lib_glue_java__compile_java \
+  android_webview/support_library/boundary_interfaces:boundary_interface_java__compile_java \
+  android_webview/support_library/callback:callback_java__compile_java \
+  android_webview/agree:webkit_glue_java__compile_java \
+  android_webview/agree:draw_fn_impl_java__compile_java \
+  android_webview/agree:copy_webkit_java__compile_java
+```
+
+7 个 target 全过 = Java 侧移植没问题；失败 → 回第 4 章看 001 是否漏打。
+
+### 第 7 章　编译（第二道关口，3–8 小时）
 
 #### 7.1　脱离会话跑（不加 sudo）
 
-编译产物必须归当前用户所有——加了 `sudo` 之后 `out/AarRelease/` 全变成 root 所有，后面第 8、9 章改 AAR 会全部权限拒绝。所以这里用和 §2.2 sync 相同的 `nohup setsid`：
+编译产物必须归当前用户所有——加了 `sudo` 之后 `out/AarRelease/` 全变成 root 所有，后面第 8、9 章改 AAR 会全部权限拒绝。所以这里用和 §2.2 sync 相同的 `nohup setsid`（或 `systemd-run`）：
 
 ```bash
-cd $HOME/chromium119/src
-export PATH=$HOME/depot_tools:$PATH DEPOT_TOOLS_UPDATE=0
+cd $HOME/chromium138/src
+export PATH=/usr/local/bin:/usr/bin:/bin:$HOME/depot_tools DEPOT_TOOLS_UPDATE=0
 
 nohup setsid bash -c '
-cd $HOME/chromium119/src
-export PATH=$HOME/depot_tools:$PATH
+cd $HOME/chromium138/src
+export PATH=/usr/local/bin:/usr/bin:/bin:$HOME/depot_tools
 third_party/ninja/ninja -C out/AarRelease -j8 webview_aar
 echo "EXIT=$?"
-' > $HOME/chromium119/aar_build.log 2>&1 < /dev/null &
+' > $HOME/chromium138/aar_build.log 2>&1 < /dev/null &
 
 echo "PID=$!"
 ```
@@ -437,29 +505,29 @@ echo "PID=$!"
 #### 7.2　看进度
 
 ```bash
-tail -f $HOME/chromium119/aar_build.log
+tail -f $HOME/chromium138/aar_build.log
 ps -ef | grep ninja | grep -v grep
 ```
 
-ninja 的状态行 `[N/M]` 里 **N 是「已启动」的 edge 数，不是「已完成」**，任意时刻 `N ≈ 已完成 + 8`。全量约 88,555 个 edge。看到 `N` 已接近 `M` 但命令还在跑是正常的。
+ninja 的状态行 `[N/M]` 里 **N 是「已启动」的 edge 数，不是「已完成」**，任意时刻 `N ≈ 已完成 + 8`。全量约 **101,424** 个 edge。看到 `N` 已接近 `M` 但命令还在跑是正常的。
 
 编译期间会刷大量 `warning:`，Chromium 默认开得多，不影响结果。
 
 #### 7.3　判完成：三件套
 
 ```bash
-grep -E "^EXIT=|ninja: build stopped" $HOME/chromium119/aar_build.log | tail -3
+grep -E "^EXIT=|ninja: build stopped" $HOME/chromium138/aar_build.log | tail -3
                                                       # EXIT=0 且无 build stopped
-$HOME/chromium119/src/third_party/ninja/ninja -C $HOME/chromium119/src/out/AarRelease -n webview_aar | tail -1
+$HOME/chromium138/src/third_party/ninja/ninja -C $HOME/chromium138/src/out/AarRelease -n webview_aar | tail -1
                                                       # 期望 "ninja: no work to do."
-ls -lh $HOME/chromium119/src/out/AarRelease/agree.webkit.webview-v1.0.0.aar
+ls -lh $HOME/chromium138/src/out/AarRelease/agree.webkit.webview-v1.0.0.aar
 ```
 
 日志尾 **不能有** `FAILED:` / `ninja: build stopped`。
 
 #### 7.4　失败怎么办
 
-ninja 支持续跑，修好问题直接重跑 7.1 的命令（进度会重计数：88555 → 84737 表示已完成 3818）。
+ninja 支持续跑，修好问题直接重跑 7.1 的命令（进度会重计数）。
 
 大部分失败是环境问题，按报错对症：
 
@@ -467,9 +535,13 @@ ninja 支持续跑，修好问题直接重跑 7.1 的命令（进度会重计数
 |---|---|---|
 | `FileNotFoundError: 'gperf'` | 没装 3.1 或 PATH 里没有 /usr/local/bin | 回 0.6 |
 | `ModuleNotFoundError: No module named 'imp'` | Python 是 3.12+ | 回 0.5，把 `/usr/local/bin/python3` 指到 3.11 |
+| `TypeError: %i format: a real number is required, not dict` | python3 是 3.14（jinja_template.py） | 构建 PATH 前置 `/usr/local/bin`（见 0.5） |
 | `FileNotFoundError ... clang_x86_v8_arm/*` | 缺 32 位运行库 | 回 0.4 的 i386 那两条 |
 | `Killed` / OOM | swap 不足或 `-j8` 太高 | 加 swap，或降到 `-j4` |
-| `Assignment had no effect` | gn 参数 M119 不吃 | 删掉那个参数 |
+| `afdo.prof ... missing and no known rule` | gn args 少了 `clang_use_default_sample_profile=false` | 回第 6 章补参数重 gen |
+| `incompatible types: agree.webkit.WebViewClient cannot be converted` | 001 没打全（`onWebViewClientUpdated` 没注释） | 回 4.2 重打 001 |
+| `method does not override ...` on `setTextClassifier` | 001 没打全 | 回 4.2 重打 001 |
+| `Unresolved dependencies`（gn gen） | `BUILD.gn` 里还写着 `//base:jni_java` | 仓库已是 `//third_party/jni_zero:jni_zero_java`，确认 clone 的是 `chromium_138.0.7204.310` 分支 |
 
 **ThinLTO 链接阶段内存峰值最高。** 如果链接反复 OOM，把 `-j8` 临时降到 `-j2` 重跑（增量，只重跑剩下的 edge）。
 
@@ -482,7 +554,7 @@ ninja 支持续跑，修好问题直接重跑 7.1 的命令（进度会重计数
 `dist_aar` 不打包 `android_assets`，产物缺 `resources.pak` / `icudtl.dat` / `locales` / V8 快照。`aw_resource_bundle.cc` 硬编码读取 `assets/resources.pak`，缺了启动直接崩。
 
 ```bash
-cd $HOME/chromium119/src
+cd $HOME/chromium138/src
 python3 $HOME/scripts/add_aar_assets.py \
   --aar out/AarRelease/agree.webkit.webview-v1.0.0.aar \
   --out out/AarRelease
@@ -500,7 +572,7 @@ python3 $HOME/scripts/add_aar_assets.py \
 ```bash
 python3 - <<'PY'
 import os, zipfile
-z = zipfile.ZipFile(os.path.expanduser("~/chromium119/src/out/AarRelease/agree.webkit.webview-v1.0.0.aar"))
+z = zipfile.ZipFile(os.path.expanduser("~/chromium138/src/out/AarRelease/agree.webkit.webview-v1.0.0.aar"))
 print("testzip:", z.testzip())
 a = [n for n in z.namelist() if n.startswith("assets/")]
 print("assets 条目数:", len(a))
@@ -533,20 +605,24 @@ PY
 R.txt 与 CPU 无关，做一次即可。**必须在 out 目录里执行**（路径都相对 out），且 **必须用 3.11 的 python3**：
 
 ```bash
-cd $HOME/chromium119/src/out/AarRelease
+cd $HOME/chromium138/src/out/AarRelease
 
 /usr/local/bin/python3 ../../build/android/gyp/compile_resources.py \
-  --aapt2-path ../../third_party/android_sdk/public/build-tools/34.0.0/aapt2 \
+  --aapt2-path ../../third_party/android_sdk/public/build-tools/36.0.0/aapt2 \
   --android-manifest ../../android_webview/agree/AndroidManifest.xml \
-  --include-resources ../../third_party/android_sdk/public/platforms/android-34/android.jar \
+  --include-resources ../../third_party/android_sdk/public/platforms/android-36/android.jar \
   --dependencies-res-zips "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:dependency_zips)" \
   --dependencies-res-zip-overlays "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:dependency_zip_overlays)" \
   --extra-res-packages "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:extra_package_names)" \
-  --min-sdk-version 24 --target-sdk-version 34 \
+  --min-sdk-version 24 --target-sdk-version 36 \
   --arsc-path /tmp/agree.arsc --r-text-out /tmp/agree_R.txt --srcjar-out /tmp/agree_R.srcjar
 ```
 
-**M119 用 build-tools `34.0.0` + `android-34`，不是 35。** build_config 的路径在 `gen/android_webview/agree/` 下（多了 `agree/` 一层）。
+**M138 用 build-tools `36.0.0` + `android-36`**（`ls $HOME/chromium138/src/third_party/android_sdk/public/platforms/`
+确认）。build_config 的路径在 `gen/android_webview/agree/` 下（多了 `agree/` 一层）。
+
+> `webview_aar.build_config.json` 是 ninja 构建第 7 章之后才生成的（构建到 AAR 打包阶段）。
+> 如果这个文件还不存在，说明构建还没跑到最后，等第 7 章完成。
 
 验证：
 
@@ -562,7 +638,7 @@ grep -c "int array\|int layout" /tmp/agree_R.txt         # > 0
 
 ```bash
 mkdir -p $HOME/dist
-cd $HOME/chromium119/src
+cd $HOME/chromium138/src
 python3 $HOME/scripts/make_res_aars.py \
   --out out/AarRelease \
   --r-txt /tmp/agree_R.txt \
@@ -571,10 +647,10 @@ python3 $HOME/scripts/make_res_aars.py \
 
 脚本从 `gen/android_webview/agree/webview_aar.build_config.json` 的 `dependency_zips` 按 `obj/ui/`、`obj/content/`、`obj/android_webview/`、`obj/components/embedder_support/` 分组拆 res，再用全量 R.txt 筛出各包的资源清单。
 
-**脚本里硬编码了作者参考 AAR 的路径** `$HOME/dist/agree-res-*.aar`（兜底资源名来源）。新服务器上没有这些文件，脚本会打印：
+**脚本里硬编码了作者参考 AAR 的路径** `/root/dist/agree-res-*.aar`（兜底资源名来源）。新服务器上没有这些文件，脚本会打印：
 
 ```
-[WARN] 作者参考 AAR 不存在: $HOME/dist/agree-res-ui.aar，改用 res 目录资源名
+[WARN] 作者参考 AAR 不存在: /root/dist/agree-res-ui.aar，改用 res 目录资源名
 ```
 
 **这个 WARN 可以忽略**——它自动退回到用重组后的 `res/` 目录资源名，效果等价。不要为了消警告去手工改脚本常量。
@@ -613,13 +689,13 @@ PY
 #### 9.5　主 AAR 放到交付目录
 
 ```bash
-cp $HOME/chromium119/src/out/AarRelease/agree.webkit.webview-v1.0.0.aar $HOME/dist/
+cp $HOME/chromium138/src/out/AarRelease/agree.webkit.webview-v1.0.0.aar $HOME/dist/
 ls -lh $HOME/dist/
 ```
 
 #### 9.6　产压缩版主 AAR（可选，体积约降到 40%）
 
-`dist_aar` 产物全部是 STORE（不压缩），AAR 体积 = 各 entry 之和，约 240 MB。其中 `jni/*/libwebviewchromium.so` 和 `classes.jar` 占 95% 且都能大幅压缩（.so 约 2.6x、jar 约 5.3x）。
+`dist_aar` 产物全部是 STORE（不压缩），AAR 体积 = 各 entry 之和，约 250 MB。其中 `jni/*/libwebviewchromium.so` 和 `classes.jar` 占 95% 且都能大幅压缩（.so 约 2.6x、jar 约 5.3x）。
 
 **必须在 §8 补完 assets 之后再压**，否则压缩的是一个还没补 assets 的残缺包。
 
@@ -642,8 +718,8 @@ OK: /home/agree/dist/agree.webkit.webview-v1.0.0.compressed.aar
 
 | 版本 | 体积 | 宿主额外配置 |
 |---|---|---|
-| `agree.webkit.webview-v1.0.0.aar` | ~240 MB | 无 |
-| `agree.webkit.webview-v1.0.0.compressed.aar` | ~93 MB | **必需** `androidResources { useLegacyPackaging true }`（或 manifest 的 `android:extractNativeLibs="true"`） |
+| `agree.webkit.webview-v1.0.0.aar` | ~250 MB | 无 |
+| `agree.webkit.webview-v1.0.0.compressed.aar` | ~107 MB | **必需** `androidResources { useLegacyPackaging true }`（或 manifest 的 `android:extractNativeLibs="true"`） |
 
 压缩版把 `.so` 改成 DEFLATE 后 APK 里它也是压缩的，系统无法直接 mmap APK 内的 `.so`，必须让 AGP 在安装时解压出来。漏配的表现是启动即 `UnsatisfiedLinkError`。
 
@@ -705,7 +781,7 @@ adb logcat | grep -E "cr_WVCFactoryProvider|cr_LibraryLoader"
 应看到：
 
 ```
-I cr_WVCFactoryProvider: Loaded version=119.0.6045.214 minSdkVersion=24 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=24 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 
@@ -729,17 +805,22 @@ dependencies { implementation 'com.google.protobuf:protobuf-javalite:3.21.12' }
 |---|---|---|
 | `SYNC_EXIT=1`，报 `prebuilt/linux-x86_64/... no such file` | 在 macOS 上编 Android | 换 Linux host，参数无解 |
 | sync 被 `Killed` | swap 不足 | 加 16G /swapfile，`-j8`→`-j4` |
-| 以为 sync 完了其实没完 | 看了 `.gclient_entries` | 用三者齐判据（§2.2） |
-| `gn gen` 报 `undefined identifier 'is_wasm'` | skia dep 标签写错 | 应是 `//skia` 而非 `//third_party/skia`；**别去定义 is_wasm** |
-| `gn gen` 报 `Assignment had no effect` | 用了 M119 模板不消费的变量 | 删掉（如 `android_sdk_version`、空 `srcjars`） |
+| sync 直连超时 / 403 | 没走代理 | 加 `http_proxy=http://10.20.3.100:7897`（§2.2） |
+| 以为 sync 完了其实没完 | 看了 `.gclient_entries` | 用三者齐判据（§2.2），看 `chrome/VERSION` |
+| `gn gen` 报 `Unresolved dependencies`（缺 `//base:jni_java`） | 仓库 `BUILD.gn` 是 M119 的 dep 写法 | 确认 clone 的是 `chromium_138.0.7204.310` 分支（`//third_party/jni_zero:jni_zero_java`） |
+| `gn gen` 报 `Assignment had no effect` | 用了 M138 模板不消费的变量 | 删掉那个参数 |
 | `gn gen` 报缺 `xxx__header` | deps 指向 `group()` | 改成直接指向 `android_library` / `java_library` 目标 |
-| javac 报 `could not resolve webkit` | patch 改了 import 但没加 dep | 检查 003/004 是否打上（§4.3 应为 71 文件） |
-| 批量 `--check` 时报 005 FAILED，单独跑却 OK | 循环里只 check 未 apply，005 的上下文依赖 001 已生效 | 按 §4.2 串行 check→apply；不要一次性批量 check |
+| javac 报 `could not resolve webkit` | patch 改了 import 但没加 dep | 检查 002 是否打上（§4.3 应为 73 文件） |
+| javac 报 `incompatible types: agree.webkit.WebViewClient` | 001 的 `onWebViewClientUpdated` hunk 没打上 | 重打 001（§4.2） |
+| javac 报 `method does not override` on `setTextClassifier` | 001 的 `setTextClassifier(Object)` hunk 没打上 | 重打 001（§4.2） |
+| javac 报 `org.chromium.base.annotations.NativeMethods` 找不到 | `MyDrawFunctor.java` 还是 M119 的注解包 | 仓库应是 `org.jni_zero.*`，确认没拷到旧版 |
 | `gn gen` 报 `Unable to load ".../agree/BUILD.gn"` | 复制时剥掉了 `java/` 这一层 | 按 §5.1 用花括号形式复制，保留 `java` 目录名 |
 | 第 9 章 R.txt 为空 / 辅助 AAR 没资源 | 漏了 §5.2 的 `res_webkit` 拷贝 | 补做 §5.2 后重跑第 9 章 |
 | 编译中 `FileNotFoundError: 'gperf'` | 没装 3.1 或 PATH 漏 /usr/local/bin | §0.6 + unit 的 `--property=Environment=PATH=...` |
 | `./configure` 报 `no acceptable C compiler found in $PATH` | 没装 `build-essential`（gcc/make 都缺） | §0.4 装 build-essential，然后 `rm -rf gperf-3.1` 解压重来（残留 config.status 会让重试继续失败） |
 | 编译中 `No module named 'imp'` | Python ≥3.12 | §0.5 |
+| `TypeError: %i format: a real number is required, not dict` | python3 是 3.14 | 构建 PATH 前置 `/usr/local/bin` |
+| `afdo.prof ... missing and no known rule` | gn args 少了 `clang_use_default_sample_profile=false` | 回第 6 章加参数重 gen |
 | ninja 进度到 M 但命令还在跑 | `[N/M]` 中 N 是启动数不是完成数 | 等，看 `ps -ef \| grep ninja` |
 | 打出来的 AAR 缺 assets | 忘了跑 `add_aar_assets.py` | §8，且每次重编都要重跑 |
 | 用压缩版 AAR 启动即 `UnsatisfiedLinkError` | `.so` 是 DEFLATE，宿主没让 AGP 解压 | 宿主加 `useLegacyPackaging true`（§9.6） |
@@ -748,6 +829,7 @@ dependencies { implementation 'com.google.protobuf:protobuf-javalite:3.21.12' }
 | `ClassNotFoundException: org.chromium.content.R$array` | 辅助 AAR 的 R.txt 没覆盖该资源类型 | §9.4 检查 array/layout 计数 |
 | 改了源码但产物没变 | ninja 启动时就把计划算完了，构建中改的源码不进本次 | 等构建结束再跑增量 ninja，然后重跑 §8–9 |
 | 32 位崩溃 / `.so` 加载失败 | 只产出单 ABI | §6.1 的目标列表检查 |
+| 想套 M119 的 6 个 patch | M138 树里 `GlueApiHelperForO` 已删、`VERSION_CODES` 多了 33/35/36 | 用仓库新的 2 个 patch（§4.2） |
 
 ### 第 12 章　全流程一页速览
 
@@ -756,30 +838,33 @@ dependencies { implementation 'com.google.protobuf:protobuf-javalite:3.21.12' }
 # 0.1 Linux host；0.3 swap 16G；0.4 apt 依赖(+i386)；0.5 python3.11；0.6 gperf 3.1
 # 1   git clone depot_tools → PATH；DEPOT_TOOLS_UPDATE=0；ensure_bootstrap
 # ── 源码 ─────────────────────────────────────────
-# 2   .gclient(@119.0.6045.214, managed=False, target_os=["android"])
-#     nohup setsid 跑 gclient sync -D --no-history -j8
-#     完成判据：日志收尾 + Syncing projects 100% + NDK 目录存在
-# 3   git clone agree-webview；tar 解 skills/ 取 scripts/ → $HOME/scripts
+# 2   .gclient(@138.0.7204.310, managed=False, target_os=["android"])
+#     带 http_proxy 跑 nohup setsid gclient sync --no-history --nohooks -j8
+#     补 gclient runhooks；判据：chrome/VERSION 是 138.0.7204.310
+# 3   git clone agree-webview（分支 chromium_138.0.7204.310）
+#     cp -r skills/scripts/* skills/references/* → $HOME/{scripts,references}
 # ── 打补丁 ───────────────────────────────────────
-# 4   git apply 001..006（逐个 check→apply，失败即停）
-#     git diff --stat | tail -1  == 71 files changed, +527/-301
+# 4   git apply 001.java_port.patch 002.build_gn.patch（逐个 check→apply，失败即停）
+#     git diff --stat | tail -1  == 73 files changed, +529 / -426
 # ── 布源码 ───────────────────────────────────────
 # 5   cp -r agree-webview/{BUILD.gn,java,AndroidManifest.xml,proguard.flags} \
 #         src/android_webview/agree/        （java/ 这一层必须保留）
 #     cp -r agree-webview/java/res_webkit/* src/android_webview/java/
 #     两处拷贝做完才能进第 6 章
 # ── 编译 ─────────────────────────────────────────
-# 6   gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" \
-#        is_official_build=true chrome_pgo_phase=0 use_gio=false'
+# 6   ./buildtools/linux64/gn gen out/AarRelease --args='target_os="android" \
+#        target_cpu="arm64" is_debug=false is_official_build=true \
+#        chrome_pgo_phase=0 use_gio=false clang_use_default_sample_profile=false'
+#     → Done. Made 75383 targets from 4014 files
 #     ninja -t targets all | grep libwebviewchromium   → 两条都在
 # 7   nohup setsid ninja -C out/AarRelease -j8 webview_aar（不加 sudo）
 #     完成：EXIT=0 + "ninja: no work to do." + AAR 存在
 # ── 打包 ─────────────────────────────────────────
 # 8   add_aar_assets.py --aar <AAR> --out out/AarRelease      → assets ~86 项 + 双快照
-# 9   compile_resources.py ... → /tmp/agree_R.txt
+# 9   compile_resources.py（build-tools 36.0.0 + android-36）→ /tmp/agree_R.txt
 #     make_res_aars.py --out out/AarRelease --r-txt /tmp/agree_R.txt --dist $HOME/dist
 #     cp <主AAR> $HOME/dist/
-# 9.6 recompress_aar.py --aar <主AAR> -o <主AAR>.compressed.aar  → ~240MB 降到 ~93MB
+# 9.6 recompress_aar.py --aar <主AAR> -o <主AAR>.compressed.aar  → ~250MB 降到 ~107MB
 # 10  验收：zip 完整 + 双 ABI + assets 齐 + R.txt array/layout>0 + note.android.ident=0x18
 #     压缩版额外验：.so=DEFLATE + assets=STORE
 ```
@@ -788,7 +873,16 @@ dependencies { implementation 'com.google.protobuf:protobuf-javalite:3.21.12' }
 
 本文是手动流程，用 `nohup setsid` 直接调 ninja，全程以当前用户身份运行。原构建环境里这些步骤都是等价的，只是脚本化/服务化了。两点差异要知道：
 
-1. **源码树根目录 `$HOME/chromium119`**（`.gclient` 与 `src/` 同级）是本文约定；换机器或换用户时只改 `$HOME` 这一层即可。
-2. **`merge_aars.py` 用不到**——那是 M132 双 out 时代的产物。M119 单 out 双 ABI，一次产出两个 ABI，不需要合并。同理 `assemble_aar.py` / `rebuild_res.py` 是单 AAR 时代的方案，本文走 5-AAR 拆包，主线不需要。
+1. **源码树根目录 `$HOME/chromium138`**（`.gclient` 与 `src/` 同级）是本文约定；换机器或换用户时只改 `$HOME` 这一层即可。
+2. **`merge_aars.py` 用不到**——那是 M132 双 out 时代的产物。M138 单 out 双 ABI，一次产出两个 ABI，不需要合并。同理 `assemble_aar.py` / `rebuild_res.py` 是单 AAR 时代的方案，本文走 5-AAR 拆包，主线不需要。
 
-更深入的排查材料在 `$HOME/references/`（从技能包拷出来的）：`sync-recovery.md`（sync 中断恢复）、`aar-assets-packaging.md`（assets 机制与快照命名）、`m119-baseline-build.md`（patch 逐条解析与 gn gen/javac 阻断清单）、`tree-migration-to-build-host.md`（换机器该带什么）。
+更深入的排查材料在 `$HOME/references/`（或仓库 `skills/references/`）：
+`sync-recovery.md`（sync 中断恢复）、`aar-assets-packaging.md`（assets 机制与快照命名）、
+`baseline-build.md`（M138 与 M119 的差异表、patch 逐条解析与已修编译问题清单）、
+`tree-migration-to-build-host.md`（换机器该带什么）。
+
+---
+
+> 本手册由 `docs/BUILD-MANUAL-M119.md` 改写。M138 与 M119 的差异集中在：patch 由 6 个变
+> 2 个（73 文件）、gn args 多了 `clang_use_default_sample_profile=false`、`MyDrawFunctor` 注解包
+> 改 `org.jni_zero`、aapt2/android.jar 上到 36、全量 edge 数 101,424。
