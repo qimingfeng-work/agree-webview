@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 - **Kernel**: Chromium **M138** (138.0.7204.310), official release build, dual ABI in one package (`arm64-v8a` + `armeabi-v7a`)
 - **API**: the full `android.webkit.*` surface is mirrored under `agree.webkit.*` — swap the import and existing WebView code keeps working unchanged
-- **Rendering**: hardware-accelerated, Vulkan on Android 10+ (API 29) with an automatic GL/EGL fallback for Android 7–9 (API 24–28) devices
+- **Rendering**: hardware-accelerated, Vulkan on Android 10+ (API 29) with an automatic GL/EGL fallback for Android 8–9 (API 26–28) devices
 - **Min platform**: Android **8.0 (API 26)**
 - **Delivery**: a **5-AAR set** — one main AAR (kernel + assets) plus 4 auxiliary resource AARs carrying the Chromium R classes (all required)
 
@@ -180,7 +180,7 @@ minSdkVersion     26   // 24 is the kernel's own floor; 26 is what we validated
 | Requirement | Minimum |
 |---|---|
 | `compileSdk` | 34 |
-| `minSdk` | 24 (kernel floor) |
+| `minSdk` | 26 (= kernel `BuildConfig.MIN_SDK_VERSION` and `.note.android.ident`) |
 | `androidx.core` | 1.12.0 |
 | `kotlin-stdlib` | 1.8.22 |
 | `protobuf-javalite` | 3.21.x |

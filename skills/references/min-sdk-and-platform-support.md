@@ -127,7 +127,7 @@ gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_official
 ```
 
 - 必加的就是 `default_min_sdk_version=24`（Android 7.0）；`android_static_analysis="off"` 在 official 构建下本就是默认（`config.gni: if (is_official_build) android_static_analysis = "off"`），可省。
-- **`android32/64_ndk_api_level` 没有独立开关，它们就是 `= default_min_sdk_version` 的别名**（`config.gni:198/201`），只在两处例外覆盖：`default_min_sdk_version < 21` 时 64 位被抬到 21、`riscv64` 被抬到 35。所以**先 grep 基线自身的默认值再决定是否传参**——M138 的 `default_min_sdk_version` 已经是 24（`min_supported_sdk_version = 21`），传 `default_min_sdk_version=24` 是空操作，不需要改任何 `.gni`，也不需要动 args。只有 M128/M132/M138（默认 26）这类才需要显式下调。
+- **`android32/64_ndk_api_level` 没有独立开关，它们就是 `= default_min_sdk_version` 的别名**（`config.gni:198/201`），只在两处例外覆盖：`default_min_sdk_version < 21` 时 64 位被抬到 21、`riscv64` 被抬到 35。所以**先 grep 基线自身的默认值再决定是否传参**——M138 的 `default_min_sdk_version` 实测是 **26**（`min_supported_sdk_version = 21`），所以想支持 Android 7 必须显式传 `default_min_sdk_version=24` 并 `gn clean` 重编（本仓库当前没做，交付基线 = 26）。
 - **已有预编译 `.so` 的 `.note.android.ident` 是 26 而基线默认是 24 时，说明上次构建的 `args.gn` 里显式覆盖过**，不是源码默认如此：去 `out/<dir>/args.gn` grep `ndk_api_level` / `min_sdk` 删掉覆盖，再 `gn clean` 重编即可，别去改 `config.gni`。
 - 改后必须做 blast-radius 检查：`ninja -C out/<dir> -n webview_aar | tail -3` 的 edge 数就是失效规模；再扫未定义符号确认没用 24+ 才有的 API：`nm -D --undefined-only libwebviewchromium.so | head`。
 - **只改 min_sdk 参数时要 `gn clean`（或删 out 目录），增量缓存不会因配置变化自动失效**：`libapp.so` 式的陈旧产物复用会让新 .so 仍然打着旧的 API level 烙印，症状是「改了参数、读了配置都对、`readelf` 还是旧值」。重编后第一件事就是 `readelf -x .note.android.ident` 复核。
@@ -140,7 +140,7 @@ gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_official
 
   | 版本 | default_min_sdk_version | 对应系统 |
   |---|---|---|
-  | **M138** | **24** | Android 7.0 ✅ 最后一个支持 Android 7 的版本 |
+  | **M138** | **26**（实测 `build/config/android/config.gni:76`） | Android 8.0 ✅ 本仓库基线 |
   | M120 | 26 | Android 8.0（**M120 起放弃 Android 7**） |
   | M124 / M128 / M129 | 26 | Android 8.0 |
   | M130 / M132 / M133 | 26 | Android 8.0 |
@@ -149,7 +149,7 @@ gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_official
 
   所以"用更高版本兼容 Android 7"默认不可行——M120+ 官方门槛已是 26。真要下探只能反向移植（改 `default_min_sdk_version` + 补 bionic 缺失符号 shim + Java 层 `SDK_INT` 门控），U4/X5 走的就是这条路（U4 用 Chromium 100 基线支持 API 19+，自研 glue 层 + 动态下发内核），代价是一个内核团队数年的持续投入。
 - **换基线不是"降 minSdk 参数"**：同一大版本里改 `default_min_sdk_version` 只是改 NDK 链接下限，M132 的默认值 26 已经覆盖 Android 8；要真正下探到 Android 7 或绕开新版本的 native 路径，只能换大版本。
-- **目标 API 的 minSdk 事实必须逐版本 grep 核实，不能凭记忆**：各版本的 `default_min_sdk_version` 不同（M138=24、M128/M132/M138=26），且随版本演进会变。核实方法：
+- **目标 API 的 minSdk 事实必须逐版本 grep 核实，不能凭记忆**：各版本的 `default_min_sdk_version` 不同（M138=26，M126 之前是 24 区间），且随版本演进会变。核实方法：
 
   ```bash
   curl -sS "https://chromium.googlesource.com/chromium/src/+/refs/tags/<版本>/build/config/android/config.gni?format=TEXT" | base64 -d | grep -n default_min_sdk_version
