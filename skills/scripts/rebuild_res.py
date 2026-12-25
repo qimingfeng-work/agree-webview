@@ -57,7 +57,8 @@ def main():
     import json
     bc = json.load(open(os.path.join(
         args.out, "gen/android_webview/agree/webview_aar.build_config.json")))
-    di = bc["deps_info"]
+    # M138：write_build_config 字段已在顶层（不再是 deps_info 子对象）；兼容两种形态
+    di = bc.get("deps_info", bc)
     zips = di["dependency_zips"]
     overlays = set(di["dependency_zip_overlays"])
 

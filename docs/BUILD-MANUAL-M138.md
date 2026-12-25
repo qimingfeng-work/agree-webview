@@ -438,7 +438,7 @@ export PATH=/usr/local/bin:/usr/bin:/bin:$HOME/depot_tools DEPOT_TOOLS_UPDATE=0
   `chrome/android/profiles/afdo.prof`（AFDO/PGO profile），源码树里没有这个文件 →
   ninja 报 `afdo.prof, needed by ... missing and no known rule`。关掉默认 profile 即可
 - **不要加** `android_static_analysis`。M138 官方构建默认就是 `"build_server"`（PGO 关掉后不阻塞），显式设置没有收益
-- **不要改** `default_min_sdk_version`。M138 的 `default_min_sdk_version` 原生就是 26，要降到 24 靠的是 `agree` 的 `BuildConfig.MIN_SDK_VERSION = 24` + patch（AAR 场景由 `agree` 的 manifest 控制），不要改这个 gn 变量
+- **不要改** `default_min_sdk_version`（M138 原生 26）。`agree` 的 `BuildConfig.MIN_SDK_VERSION = 26` 与内核 `.so` 的 `.note.android.ident = 0x1a (26)` 一致的；要降到 24 属于另一项工作（gn args 传 `default_min_sdk_version=24` 后 `gn clean` 重编），别只改 Java 常量
 
 - 用 `./buildtools/linux64/gn`（树内自带），不要用 depot_tools 的 gn
 
@@ -614,7 +614,7 @@ cd $HOME/chromium138/src/out/AarRelease
   --dependencies-res-zips "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:dependency_zips)" \
   --dependencies-res-zip-overlays "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:dependency_zip_overlays)" \
   --extra-res-packages "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:extra_package_names)" \
-  --min-sdk-version 24 --target-sdk-version 36 \
+  --min-sdk-version 26 --target-sdk-version 36 \
   --arsc-path /tmp/agree.arsc --r-text-out /tmp/agree_R.txt --srcjar-out /tmp/agree_R.srcjar
 ```
 
@@ -781,7 +781,7 @@ adb logcat | grep -E "cr_WVCFactoryProvider|cr_LibraryLoader"
 应看到：
 
 ```
-I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=24 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=26 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 

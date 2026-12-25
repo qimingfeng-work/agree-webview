@@ -1,6 +1,6 @@
 # M138 基线构建（patches/ 两个 patch + 单 out 双 ABI）
 
-面向 **Chromium 138.0.7204.310**、Android 7 API 24。本文件是 M138 的基线与验收清单；
+面向 **Chromium 138.0.7204.310**、Android 8 API 26（`default_min_sdk_version=26`，内核 `.note.android.ident=0x1a`）。本文件是 M138 的基线与验收清单；
 通用流程（sync、assets、资源 AAR）见 SKILL.md 主体。M119 的旧 patch 已从仓库移除，
 下文的「M119」仅作差异对照。
 

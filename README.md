@@ -7,7 +7,7 @@ English | [简体中文](README.zh-CN.md)
 - **Kernel**: Chromium **M138** (138.0.7204.310), official release build, dual ABI in one package (`arm64-v8a` + `armeabi-v7a`)
 - **API**: the full `android.webkit.*` surface is mirrored under `agree.webkit.*` — swap the import and existing WebView code keeps working unchanged
 - **Rendering**: hardware-accelerated, Vulkan on Android 10+ (API 29) with an automatic GL/EGL fallback for Android 7–9 (API 24–28) devices
-- **Min platform**: Android **7.0 (API 24)**
+- **Min platform**: Android **8.0 (API 26)**
 - **Delivery**: a **5-AAR set** — one main AAR (kernel + assets) plus 4 auxiliary resource AARs carrying the Chromium R classes (all required)
 
 # How to use agree webview
@@ -191,7 +191,7 @@ minSdkVersion     26   // 24 is the kernel's own floor; 26 is what we validated
 The kernel is running if logcat shows:
 
 ```
-I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=24 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=26 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 

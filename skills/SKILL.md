@@ -15,7 +15,7 @@ metadata:
 把官方 Chromium **138.0.7204.310** 变成可集成进任意 App 的 WebView AAR SDK（非系统 WebView provider）：
 内核 `libwebviewchromium.so` 打进 AAR 的 `jni/<abi>/`，宿主 App 直接加载；API 包为 `agree.webkit.*`
 （import 替换 `android.webkit.*`）。交付形态是 5-AAR 拆包：主 AAR（arm64+arm 双 ABI 单包）+ 4 个辅助纯资源 AAR。
-目标最低 Android 7（API 24，M138 的 `default_min_sdk_version=24` 原生默认）。
+目标最低 Android 8（API 26，与 M138 的 `default_min_sdk_version=26` 以及内核 `.note.android.ident=0x1a` 一致）。
 
 **本仓库只保留 M138 版本**：M119 的 6 个旧 patch 在 138 树上 `git apply --check` 只有 1 个能过，
 已被重新生成的 M138 patch 取代（见 `patches/README.md` 与 `references/baseline-build.md`）。

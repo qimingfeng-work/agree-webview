@@ -7,7 +7,7 @@
 - **内核**：Chromium **M138**（138.0.7204.310），官方 release 构建，单包双 ABI（`arm64-v8a` + `armeabi-v7a`）
 - **API**：完整的 `android.webkit.*` 接口镜像到 `agree.webkit.*` 下——替换 import 即可，现有 WebView 代码无需改动
 - **渲染**：硬件加速，Android 10+（API 29）走 Vulkan，Android 7–9（API 24–28）自动回退 GL/EGL
-- **最低平台**：Android **7.0（API 24）**
+- **最低平台**：Android **8.0（API 26）**
 - **交付形态**：**5-AAR 套件**——1 个主 AAR（内核 + assets）加 4 个携带 Chromium R 类的辅助资源 AAR（均为必需）
 
 # 如何使用 agree webview
@@ -182,7 +182,7 @@ minSdkVersion     26   // 24 是内核自身的下限；26 是我们实测验证
 logcat 出现以下日志即说明内核已运行：
 
 ```
-I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=24 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=26 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 

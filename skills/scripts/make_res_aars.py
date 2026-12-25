@@ -62,7 +62,9 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 def group_res_zips(out_dir):
     bc = json.load(open(os.path.join(
         out_dir, "gen/android_webview/agree/webview_aar.build_config.json")))
-    zips = bc["deps_info"]["dependency_zips"]
+    # M138：write_build_config 已把字段铺平到顶层（不再是 deps_info 子对象）；兼容两种形态
+    di = bc.get("deps_info", bc)
+    zips = di["dependency_zips"]
     groups = {}
     for z in zips:
         g = classify(z)

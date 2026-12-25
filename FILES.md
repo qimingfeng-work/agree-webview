@@ -141,7 +141,7 @@ WebView 的 Java 实现主体，56 个文件。包名从 `com.android.webview.ch
 | 文件 | 作用 | 注意事项 |
 |---|---|---|
 | `ProductConfig.java` | locales 列表 + `IS_BUNDLE` / `USE_CHROMIUM_LINKER` 开关 | 字段必须与 `build/android/java/templates/ProductConfig.template` 生成版本一致。曾因缺 `IS_BUNDLE` 导致运行期 `NoSuchFieldError`——树内生成的版本被 `jar_excluded_patterns` 排除，**编译期用生成的、运行期用本 stub**，两者字段不一致就炸 |
-| `BuildConfig.java` | `MIN_SDK_VERSION`、`VERSION_CODE`、`ENABLE_DEBUG_LOGS` 等 | `MIN_SDK_VERSION = 24`（与 `.so` 的 `.note.android.ident` 一致）。写 26 会让低版本设备被拒 |
+| `BuildConfig.java` | `MIN_SDK_VERSION`、`VERSION_CODE`、`ENABLE_DEBUG_LOGS` 等 | `MIN_SDK_VERSION = 26`（与 M138 `default_min_sdk_version=26`、`.so` 的 `.note.android.ident=0x1a` 一致） |
 | `NativeLibraries.java` | 需加载的 `.so` 列表与 CPU family | `LIBRARIES = {"webviewchromium"}`，加载顺序即数组顺序 |
 
 改这三个文件的任何字段后必须重新构建 AAR；只改接入方侧无效。
