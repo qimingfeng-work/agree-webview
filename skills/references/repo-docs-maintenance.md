@@ -8,14 +8,14 @@
 
 - **行数标注** → `wc -l <file>`。实测遇到过全部文件同时差 ±1 的系统性偏差（17 处行数全比 `wc -l` 多 1）；一处对不上就**全部重算**，别只修一个。文件是否以换行结尾用 `tail -c1 <file> | xxd -p` 确认（0a = 有）
 - **文件/目录计数** → `find <dir> -type f | sort` 后数。注意 Java 总数可能被拆到多个 target（`webkit_glue_java` 57 个 + `copy_webkit_java` 3 个），对账按 BUILD.gn 的 sources 块而不是目录总行数
-- **patch 覆盖断言**（如"71 个文件变更 = 64 Java + 5 GN + 2 其他"）：
+- **patch 覆盖断言**（如 M138："73 个文件变更 = 66 Java + 5 GN + 2 其他"）：
   ```bash
-  for p in patches/00*.patch; do echo "$p: $(grep -c '^diff --git' $p)"; done   # 每 patch 文件数，求和
-  grep -h '^diff --git' patches/00*.patch | sed 's|^diff --git a/||; s| b/.*||' | sort | uniq -c  # 跨 patch 重复
+  for p in patches/0*.patch; do echo "$p: $(grep -c '^diff --git' $p)"; done   # 每 patch 文件数，求和
+  grep -h '^diff --git' patches/0*.patch | sed 's|^diff --git a/||; s| b/.*||' | sort | uniq -c  # 跨 patch 重复
   # 唯一文件数 = 总和 − 重复数（一个文件被两个 patch 都碰 = 计数两次）
   ```
   再对账"Java + GN + 其他"分类：GN 文件数 = 各 patch 里 BUILD.gn 路径去重数；"其他" = dist_aar.py、rules.gni 这类非 Java 非 GN
-- **tar.gz 内容断言** → `tar -tzf <tar>`（文件清单/脚本数）；`tar -xOzf <tar> <顶层目录>/SKILL.md | wc -c`（体积）
+- **tar.gz 内容断言** → `tar -tzf <tar>`（文件清单/脚本数）；`tar -xOzf <tar> <顶层目录>/SKILL.md | wc -c`（体积）。当前仓库 skills/ 是目录不是 tar，此条仅在旧快照包见过时用
 - **manifest 服务数** → `grep -c '<service android:name="org.chromium.content.app.SandboxedProcessService' <manifest>` 才是真实条数；`grep -c 'SandboxedProcessService'` 会把注释和 meta-data 行一起算进去（42 ≠ 40）
 - **BUILD.gn target 表** → `grep -nE '^\s*(dist_aar|copy|android_resources|generate_jni|android_library|java_library)\("' BUILD.gn`，数 target 并核对每个的描述
 - **文档引用的路径在仓库里不存在** → 先 `git log --oneline` 查删除提交：删除可能是有意的（如 assets/ 被 commit 删除，是文档过时而非仓库缺文件），别把文档当真相去"恢复"

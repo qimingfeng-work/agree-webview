@@ -42,7 +42,8 @@
    - **M138 必须加 `clang_use_default_sample_profile=false`**：M138 的 `build/config/compiler/BUILD.gn` 在 `is_official_build + chrome_pgo_phase=0` 下会尝试下载 `chrome/android/profiles/afdo.prof`（PGO/AFDO profile），拉不到树里不存在 → ninja 报 `afdo.prof, needed by ... missing and no known rule`。关掉默认 profile 即可。
    - 用 `./buildtools/linux64/gn`，不用 depot_tools 的 gn；PATH 放 `/usr/local/bin` 确保 python3 是 3.11（3.14 会让 `jinja_template.py` 的 argparse help 字符串炸）
 2. **javac**：`./third_party/ninja/ninja -C out/Default -j8 android_webview/glue:glue_java__compile_java android_webview/support_library:support_lib_glue_java__compile_java android_webview/support_library/boundary_interfaces:boundary_interface_java__compile_java android_webview/support_library/callback:callback_java__compile_java android_webview/agree:webkit_glue_java__compile_java android_webview/agree:draw_fn_impl_java__compile_java android_webview/agree:copy_webkit_java__compile_java`
-3. **ninja 全量**：`webview_aar`
+3. **ninja 全量**：`webview_aar`（M138 实测 101,424 edge；双 ABI 链接 + dist_aar 约 10 小时）
+4. **打包后验收**（M138 实测值）：assets 87 项（含 `snapshot_blob_64.bin` + `snapshot_blob_32.bin`）；R.txt 2716 行（array/layout 67 条）；四个辅助 AAR 的 res = 180/104/100/97 项；主 AAR 307 MB（含 assets），压缩版 136 MB
 
 ## M138 实测过的坑
 
@@ -55,7 +56,7 @@
 
 1. 仓库整体 → `src/android_webview/agree/`（`BUILD.gn`、`java/`、`AndroidManifest.xml`、`proguard.flags`）
    - `draw_functor.cc` 的 `#include` 写死 `"android_webview/agree/java/src/draw_fn/xxx.h"`，JNI 头写死 `"android_webview/agree/draw_fn_impl_jni_headers/MyDrawFunctor_jni.h"`
-   - `android_webview/agree/` 下**不要**放 `ProductConfig.java`（仓库的 `java/src/org/chromium/android_webview/ProductConfig.java` 会被一起拷过去，M138 树内 `android_webview/java/src/org/chromium/android_webview/` 没有它，但 `webkit_glue_java` 的 sources 显式列了 `ProductConfig.java`——这是 agree 的 AAR 场景需要，保留）
+   - 仓库的 `java/src/org/chromium/android_webview/ProductConfig.java` / `org/chromium/build/BuildConfig.java` 会被一起拷过去：`webkit_glue_java` 的 sources 显式列了它们，M138 树内没有（agree 的 AAR 场景需要，保留在 `android_webview/agree/` 下）
 2. `java/res_webkit/` → `src/android_webview/java/`（`layout/js_prompt.xml`、`layout/webview_find.xml`、`menu/webview_find.xml`）
 
 ## M138 的「agree」与 M119 不同的两个点（别照抄 M119 的解决方案）
@@ -76,3 +77,5 @@
 | 7 | `glue_java` 缺 `agree.webkit.*` | glue/BUILD.gn dep 加 `webkit_glue_java` |
 | 8 | `afdo.prof missing` | args 加 `clang_use_default_sample_profile=false` |
 | 9 | `TypeError: %i format: a real number is required, not dict`（jinja_template.py） | `PATH=/usr/local/bin:$PATH` 用 python3.11 |
+| 10 | `gpu/vulkan/init/gr_vk_memory_allocator_impl.h file not found`（draw_functor.cc） | M138 的 Skia/Vulkan API 换了：include 改 `gpu/vulkan/skia_vk_memory_allocator_impl.h` / `gpu/ganesh/*` / `gpu/vulkan/{VulkanBackendContext,VulkanExtensions}.h`，`GrVkBackendContext`→`skgpu::VulkanBackendContext`，`CreateGrVkMemoryAllocator`→`CreateSkiaVulkanMemoryAllocator`，`GrDirectContext::MakeVulkan`→`GrDirectContexts::MakeVulkan`，`GrBackendSemaphore::initVulkan`→`GrBackendSemaphores::MakeVk`，`MutableTextureState()`→`MutableTextureStates::MakeVulkan`；并加 `#ifdef UNSAFE_BUFFERS_BUILD #pragma allow_unsafe_buffers`（`rgbaToArgb` 裸下标被 `-Wunsafe-buffer-usage -Werror` 拦）。仓库 `java/src/draw_fn/draw_functor.cc` 已改好 |
+| 11 | `webview_aar.build_config.json` 取 `deps_info` 报 KeyError | M138 `write_build_config` 把字段铺在顶层（无 `deps_info`），脚本 make_res_aars.py / rebuild_res.py 用 `bc.get("deps_info", bc)` 兼容 |

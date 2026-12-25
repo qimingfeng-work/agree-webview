@@ -18,7 +18,7 @@ Delivery is a **5-AAR set** (the 4 aux resource AARs are required, not optional)
 
 ```
 agree.webkit.webview-v1.0.0.aar               main AAR (kernel + arm64/arm dual ABI + assets)
-agree.webkit.webview-v1.0.0.compressed.aar    main AAR, DEFLATE-compressed entries (93.9 MB vs 213.3 MB)
+agree.webkit.webview-v1.0.0.compressed.aar    main AAR, DEFLATE-compressed entries (136 MB vs 307 MB)
 agree-res-ui.aar / agree-res-content.aar /
 agree-res-android_webview.aar /
 agree-res-embedder_support.aar                     4 aux resource AARs (R classes)

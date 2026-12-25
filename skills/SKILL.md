@@ -181,7 +181,7 @@ cd /home/agree/chromium138/src && export PATH=/usr/local/bin:/usr/bin:/bin:/home
   应同时看到 `libwebviewchromium.so: solink` 和 `android_clang_arm/libwebviewchromium.so: android_clang_arm_solink`
 - `is_official_build=true` 才是 release；`chrome_pgo_phase=0` 跳过 PGO；
   `clang_use_default_sample_profile=false` 跳过 AFDO profile（M138 必需）
-- 全量 edge 数（M138）：`webview_aar` 105,781 edge（首次）；可续跑（ninja 记录已完成的 edge）
+- 全量 edge 数（M138）：`webview_aar` **101,424** edge（加了 `clang_use_default_sample_profile=false` 后的实际值；首轮未加时是 105,781）；可续跑（ninja 记录已完成的 edge）
 - 产物：`out/Default/agree.webkit.webview-v1.0.0.aar`（该阶段只有 classes.jar + jni/ 双 ABI，
   R.txt 0 字节、无 assets/、无 res/ —— dist_aar 特性，正常）
 - 长构建的存活检查与完成确认看 `m138_build.log` 的 `[N/M]` 与退出码；`[N/M]` 的 N 是启动计数
@@ -192,13 +192,14 @@ cd /home/agree/chromium138/src && export PATH=/usr/local/bin:/usr/bin:/bin:/home
 同 M119（脚本与机制与版本无关）：`python3 scripts/add_aar_assets.py
 --aar out/Default/agree.webkit.webview-v1.0.0.aar --out out/Default`。
 补 `chrome_100_percent.pak`、`resources.pak`、`icudtl.dat`、`stored-locales/*.pak`（STORE 不压缩）；
+重编 webview_aar 后 AAR 会掉回 7 个条目（无 assets），必须重跑本步；
 快照按 `target_cpu`（arm64 → `snapshot_blob_64.bin`，32 位另需 `snapshot_blob_32.bin`）。
 详见 `references/aar-assets-packaging.md`。
 
 ## 步骤 5：打包 4 个辅助资源 AAR
 
 同 M119：`scripts/make_res_aars.py` 从 `gen/android_webview/agree/webview_aar.build_config.json`
-的 dependency_zips 按 `obj/` 前缀分组（ui / content / android_webview / embedder_support）拆 res，
+的 dependency_zips 按 `obj/` 前缀分组（**M138 的 build_config 字段在顶层，没有 `deps_info` 子对象**，脚本已兼容两种形态）（ui / content / android_webview / embedder_support）拆 res，
 配空 manifest + R.txt + public.txt 打包。四个 AAR 分别对应包：
 `org.chromium.ui` / `org.chromium.content` / `org.chromium.android_webview` /
 `org.chromium.components.embedder_support.delegate`。
@@ -210,7 +211,7 @@ cd /home/agree/chromium138/src && export PATH=/usr/local/bin:/usr/bin:/bin:/home
 - 主 AAR：`jni/arm64-v8a` + `jni/armeabi-v7a` 双目录、assets 齐全（含 snapshot_blob_64.bin）、
   `zipfile.testzip()==None`
 - 辅助 AAR：manifest package 正确、R.txt 资源名无缺失、`testzip()==None`
-- 内核 NDK api level：`readelf -x .note.android.ident libwebviewchromium.so` 应为 `0x18`(24)
+- 内核 NDK api level：`readelf -x .note.android.ident libwebviewchromium.so` 应为 **`0x1a`(26)**（与 `default_min_sdk_version=26`、`BuildConfig.MIN_SDK_VERSION=26` 一致）
 - 装机实测：32 位进程不再 FATAL；宿主 App `build.gradle` 必须设
   `androidResources { noCompress 'bin', 'pak' }`
 - **M138 专属**：确认 `git diff --shortstat` 是 73 files（应用 001+002 后）、gn gen 输出

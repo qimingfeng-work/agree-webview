@@ -583,7 +583,7 @@ print("jni:", sorted({n.split('/')[1] for n in z.namelist() if n.startswith("jni
 PY
 ```
 
-期望：`testzip None`、assets 约 86 项、`jni: ['arm64-v8a', 'armeabi-v7a']`。
+期望（M138 实测）：`testzip None`、assets **87** 项（含 `snapshot_blob_64.bin` + `snapshot_blob_32.bin`）、`jni: ['arm64-v8a', 'armeabi-v7a']`。
 
 > **幂等**：脚本跳过已存在的条目，重跑安全。ninja 一旦重新产 AAR，assets 就没了，必须重跑这一步。
 
@@ -611,15 +611,15 @@ cd $HOME/chromium138/src/out/AarRelease
   --aapt2-path ../../third_party/android_sdk/public/build-tools/36.0.0/aapt2 \
   --android-manifest ../../android_webview/agree/AndroidManifest.xml \
   --include-resources ../../third_party/android_sdk/public/platforms/android-36/android.jar \
-  --dependencies-res-zips "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:dependency_zips)" \
-  --dependencies-res-zip-overlays "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:dependency_zip_overlays)" \
-  --extra-res-packages "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:deps_info:extra_package_names)" \
+  --dependencies-res-zips "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:dependency_zips)" \
+  --dependencies-res-zip-overlays "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:dependency_zip_overlays)" \
+  --extra-res-packages "@FileArg(gen/android_webview/agree/webview_aar.build_config.json:extra_package_names)" \
   --min-sdk-version 26 --target-sdk-version 36 \
   --arsc-path /tmp/agree.arsc --r-text-out /tmp/agree_R.txt --srcjar-out /tmp/agree_R.srcjar
 ```
 
 **M138 用 build-tools `36.0.0` + `android-36`**（`ls $HOME/chromium138/src/third_party/android_sdk/public/platforms/`
-确认）。build_config 的路径在 `gen/android_webview/agree/` 下（多了 `agree/` 一层）。
+确认）。build_config 的路径在 `gen/android_webview/agree/` 下（多了 `agree/` 一层）；**其字段直接铺在 JSON 顶层（没有 `deps_info` 子对象）**，FileArg 路径写 `:dependency_zips` 而不是 `:deps_info:dependency_zips`（M138 实测）。
 
 > `webview_aar.build_config.json` 是 ninja 构建第 7 章之后才生成的（构建到 AAR 打包阶段）。
 > 如果这个文件还不存在，说明构建还没跑到最后，等第 7 章完成。
@@ -646,6 +646,7 @@ python3 $HOME/scripts/make_res_aars.py \
 ```
 
 脚本从 `gen/android_webview/agree/webview_aar.build_config.json` 的 `dependency_zips` 按 `obj/ui/`、`obj/content/`、`obj/android_webview/`、`obj/components/embedder_support/` 分组拆 res，再用全量 R.txt 筛出各包的资源清单。
+脚本已用 `bc.get("deps_info", bc)` 兼容 M138 的顶层字段形态（M119 时期是 `deps_info` 子对象）。
 
 **脚本里硬编码了作者参考 AAR 的路径** `/root/dist/agree-res-*.aar`（兜底资源名来源）。新服务器上没有这些文件，脚本会打印：
 
@@ -695,7 +696,7 @@ ls -lh $HOME/dist/
 
 #### 9.6　产压缩版主 AAR（可选，体积约降到 40%）
 
-`dist_aar` 产物全部是 STORE（不压缩），AAR 体积 = 各 entry 之和，约 250 MB。其中 `jni/*/libwebviewchromium.so` 和 `classes.jar` 占 95% 且都能大幅压缩（.so 约 2.6x、jar 约 5.3x）。
+`dist_aar` 产物全部是 STORE（不压缩），AAR 体积 = 各 entry 之和，M138 实测 **约 307 MB**（补 assets 后）。其中 `jni/*/libwebviewchromium.so` 和 `classes.jar` 占 95% 且都能大幅压缩（.so 约 2.6x、jar 约 5.3x）。
 
 **必须在 §8 补完 assets 之后再压**，否则压缩的是一个还没补 assets 的残缺包。
 
@@ -718,8 +719,8 @@ OK: /home/agree/dist/agree.webkit.webview-v1.0.0.compressed.aar
 
 | 版本 | 体积 | 宿主额外配置 |
 |---|---|---|
-| `agree.webkit.webview-v1.0.0.aar` | ~250 MB | 无 |
-| `agree.webkit.webview-v1.0.0.compressed.aar` | ~107 MB | **必需** `androidResources { useLegacyPackaging true }`（或 manifest 的 `android:extractNativeLibs="true"`） |
+| `agree.webkit.webview-v1.0.0.aar` | **307 MB** | 无 |
+| `agree.webkit.webview-v1.0.0.compressed.aar` | **136 MB** | **必需** `androidResources { useLegacyPackaging true }`（或 manifest 的 `android:extractNativeLibs="true"`） |
 
 压缩版把 `.so` 改成 DEFLATE 后 APK 里它也是压缩的，系统无法直接 mmap APK 内的 `.so`，必须让 AGP 在安装时解压出来。漏配的表现是启动即 `UnsatisfiedLinkError`。
 
@@ -745,10 +746,11 @@ for a in ["assets/resources.pak","assets/icudtl.dat",
 print("主 AAR OK  assets条目=%d  ABI=%s" % (len([n for n in names if n.startswith("assets/")]), abis))
 PY
 
-# 2) 内核 NDK api level 必须是 24（0x18）；若是 0x1a(26) 说明 args 被覆盖过
+# 2) 内核 NDK api level 必须是 26（0x1a）；若看到 0x18(24) 说明构建配置被覆盖过
 cd /tmp && rm -rf abc && mkdir abc && cd abc
 unzip -o -q $HOME/dist/agree.webkit.webview-v1.0.0.aar 'jni/arm64-v8a/*'
 readelf -x .note.android.ident jni/arm64-v8a/libwebviewchromium.so | head -5
+# 期望：Android ABI: 26  →  0x1a
 
 # 3) 压缩版：.so 变 DEFLATE、assets 仍是 STORE、zip 完整
 python3 - <<'PY'
@@ -860,12 +862,12 @@ dependencies { implementation 'com.google.protobuf:protobuf-javalite:3.21.12' }
 # 7   nohup setsid ninja -C out/AarRelease -j8 webview_aar（不加 sudo）
 #     完成：EXIT=0 + "ninja: no work to do." + AAR 存在
 # ── 打包 ─────────────────────────────────────────
-# 8   add_aar_assets.py --aar <AAR> --out out/AarRelease      → assets ~86 项 + 双快照
+# 8   add_aar_assets.py --aar <AAR> --out out/AarRelease      → assets 87 项 + 双快照
 # 9   compile_resources.py（build-tools 36.0.0 + android-36）→ /tmp/agree_R.txt
 #     make_res_aars.py --out out/AarRelease --r-txt /tmp/agree_R.txt --dist $HOME/dist
 #     cp <主AAR> $HOME/dist/
-# 9.6 recompress_aar.py --aar <主AAR> -o <主AAR>.compressed.aar  → ~250MB 降到 ~107MB
-# 10  验收：zip 完整 + 双 ABI + assets 齐 + R.txt array/layout>0 + note.android.ident=0x18
+# 9.6 recompress_aar.py --aar <主AAR> -o <主AAR>.compressed.aar  → 307MB 降到 136MB
+# 10  验收：zip 完整 + 双 ABI + assets 齐 + R.txt array/layout>0 + note.android.ident=0x1a
 #     压缩版额外验：.so=DEFLATE + assets=STORE
 ```
 

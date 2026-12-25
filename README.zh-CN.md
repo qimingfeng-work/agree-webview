@@ -18,7 +18,7 @@
 
 ```
 agree.webkit.webview-v1.0.0.aar               主 AAR（内核 + arm64/arm 双 ABI + assets）
-agree.webkit.webview-v1.0.0.compressed.aar    主 AAR 的 DEFLATE 压缩版（93.9 MB vs 213.3 MB）
+agree.webkit.webview-v1.0.0.compressed.aar    主 AAR 的 DEFLATE 压缩版（136 MB vs 307 MB）
 agree-res-ui.aar / agree-res-content.aar /
 agree-res-android_webview.aar /
 agree-res-embedder_support.aar                     4 个辅助资源 AAR（R 类）
