@@ -32,6 +32,8 @@ copy("copy_snapshot_blob") {
 
   deps = [
     "//v8",
+    # M159：snapshot_blob.bin 由 run_mksnapshot_default 产出，需显式依赖。
+    "//v8:run_mksnapshot_default",
     "//gin:v8_snapshot_assets",
   ]
 }
@@ -132,7 +134,6 @@ android_library("webkit_glue_java") {
     ":webkit_glue_resources",
     ":draw_fn_impl_java",
     "//third_party/androidx:androidx_annotation_annotation_java",
-    "//third_party/android_deps:com_android_support_support_annotations_java",
     "//base:base_java",
     "//third_party/jni_zero:jni_zero_java",
   ]
@@ -145,8 +146,9 @@ java_library("copy_webkit_java") {
   supports_android = true
   requires_android = true
 
+  # M159：上游已删除 platform_service_bridge_upstream_implementation_java
+  # 目标（PlatformServiceBridgeImpl.java 一并移除），不再依赖它。
   deps = [
-    "//android_webview:platform_service_bridge_upstream_implementation_java",
   ]
 
   sources = [
@@ -177,8 +179,6 @@ dist_aar("webview_aar") {
     "//components/autofill/android:autofill_java",
     "//components/autofill/core/common/mojom:mojo_types_java",
     "//components/background_task_scheduler:background_task_scheduler_task_ids_java",
-    "//components/component_updater/android:component_provider_service_aidl_java",
-    "//components/component_updater/android:embedded_component_loader_java",
     "//components/embedder_support/android:context_menu_java",
     "//components/embedder_support/android:web_contents_delegate_java",
     "//components/minidump_uploader:minidump_uploader_java",
