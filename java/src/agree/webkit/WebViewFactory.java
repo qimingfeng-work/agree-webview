@@ -317,6 +317,7 @@ public final class WebViewFactory {
         return set1.equals(set2);
     }
 
+    @SuppressWarnings("unchecked")
     private static Class<WebViewFactoryProvider> getProviderClass() {
         try {
             return (Class<WebViewFactoryProvider>) Class.forName(CHROMIUM_WEBVIEW_FACTORY);

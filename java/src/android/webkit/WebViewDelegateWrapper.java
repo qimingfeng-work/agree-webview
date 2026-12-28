@@ -232,10 +232,12 @@ public final class WebViewDelegateWrapper {
     /**
      * Returns the application which is embedding the WebView.
      */
+    @SuppressWarnings("unchecked")
     public Application getApplication() {
         try {
-            Class activityThreadClass = Class.forName("android.app.ActivityThread");
-            Object currentApplication = activityThreadClass.getMethod("currentApplication").invoke(null);
+            Class<?> activityThreadClass = Class.forName("android.app.ActivityThread");
+            Object currentApplication =
+                    activityThreadClass.getMethod("currentApplication").invoke(null);
 		    Log.i("agree", "WebViewDelegateWrapper getApplication called" + currentApplication);
             return (Application)currentApplication;
         } catch (Exception e) {

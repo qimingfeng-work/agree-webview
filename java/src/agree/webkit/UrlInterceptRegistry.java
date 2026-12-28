@@ -35,9 +35,10 @@ public final class UrlInterceptRegistry {
 
     private static boolean mDisabled = false;
 
-    private static LinkedList mHandlerList;
+    private static LinkedList<UrlInterceptHandler> mHandlerList;
 
-    private static synchronized LinkedList getHandlers() {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static synchronized LinkedList<UrlInterceptHandler> getHandlers() {
         if(mHandlerList == null)
             mHandlerList = new LinkedList<UrlInterceptHandler>();
         return mHandlerList;
