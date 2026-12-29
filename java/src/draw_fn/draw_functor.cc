@@ -15,6 +15,7 @@
 #include "android_webview/public/browser/draw_fn.h"
 #include "android_webview/agree/java/src/draw_fn/allocator.h"
 #include "base/android/jni_array.h"
+#include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/native_library.h"
@@ -55,8 +56,8 @@
 
 namespace draw_fn {
 
-static std::unique_ptr<gpu::VulkanDeviceQueue> device_queue_;
-static std::unique_ptr<gpu::VulkanImplementation> vulkan_implementation_;
+static gpu::VulkanDeviceQueue* device_queue_ = nullptr;
+static gpu::VulkanImplementation* vulkan_implementation_ = nullptr;
 
 namespace {
 
@@ -632,7 +633,7 @@ base::android::ScopedJavaLocalRef<jintArray> MyDrawFunctorVulkan::Draw(
     gr_context_->submit(GrSyncCpu::kNo);
   } 
 
-  vulkan_surface_->SwapBuffers(base::DoNothingAs<void(const gfx::PresentationFeedback&)>());
+  vulkan_surface_->SwapBuffers(base::DoNothing());
   return readback_quadrants ? base::android::ToJavaIntArray(env, results) : nullptr;
 }
 void MyDrawFunctorVulkan::DoCreateContext(JNIEnv* env, int width, int height) {
@@ -640,7 +641,7 @@ void MyDrawFunctorVulkan::DoCreateContext(JNIEnv* env, int width, int height) {
   vulkan_surface_ = vulkan_implementation_->CreateViewSurface(
       native_window_.a_native_window());
   CHECK(vulkan_surface_);
-  CHECK(vulkan_surface_->Initialize(device_queue_.get(),
+  CHECK(vulkan_surface_->Initialize(device_queue_,
                                     gpu::VulkanSurface::FORMAT_RGBA_32));
   ResizeSurface(env, width, height);
   LOG(INFO) << "agree DoCreate vulkan_surface_ " << vulkan_surface_;
@@ -655,7 +656,7 @@ void MyDrawFunctorVulkan::DoCreateContext(JNIEnv* env, int width, int height) {
                                        ->vulkan_info()
                                        .used_api_version;
   backend_context.fMemoryAllocator =
-      gpu::CreateSkiaVulkanMemoryAllocator(device_queue_.get());
+      device_queue_->GetSkiaVkMemoryAllocator();
 
   skgpu::VulkanGetProc get_proc = [](const char* proc_name, VkInstance instance,
                                      VkDevice device) {
@@ -818,16 +819,18 @@ static jlong JNI_MyDrawFunctor_GetDrawFnFunctionTable(JNIEnv* env,
                                                        jboolean use_vulkan) {
   if (use_vulkan) {
     vulkan_implementation_ = gpu::CreateVulkanImplementation(
-        /*use_swiftshader=*/false,
-        /*allow_protected_memory*/ false);
+                                 /*use_swiftshader=*/false,
+                                 /*allow_protected_memory*/ false)
+                                 .release();
     CHECK(vulkan_implementation_);
     CHECK(
         vulkan_implementation_->InitializeVulkanInstance(/*using_surface=*/true));
     uint32_t flags = gpu::VulkanDeviceQueue::GRAPHICS_QUEUE_FLAG |
                      gpu::VulkanDeviceQueue::PRESENTATION_SUPPORT_QUEUE_FLAG;
     device_queue_ =
-        gpu::CreateVulkanDeviceQueue(vulkan_implementation_.get(), flags,
-                                     /*gpu_info=*/nullptr, 0, true);
+        gpu::CreateVulkanDeviceQueue(vulkan_implementation_, flags,
+                                     /*gpu_info=*/nullptr, 0, true)
+            .release();
     CHECK(device_queue_);
   }
 
@@ -846,3 +849,5 @@ static jlong JNI_MyDrawFunctor_Init(JNIEnv* env, jboolean use_vulkan) {
 }
 
 }  // namespace draw_fn
+
+DEFINE_JNI(MyDrawFunctor)
