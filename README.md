@@ -4,10 +4,10 @@ English | [简体中文](README.zh-CN.md)
 
 **agree webview** is an embeddable WebView AAR SDK built directly from Chromium source code. Instead of relying on the device's system WebView (whose version and behaviour vary by Android release, vendor skin and Play Services updates), it packs the Chromium kernel — `libwebviewchromium.so` — inside the host app itself as a standard Android AAR. The app gets a fixed, known engine that renders identically on every supported device.
 
-- **Kernel**: Chromium **M138** (138.0.7204.310), official release build, dual ABI in one package (`arm64-v8a` + `armeabi-v7a`)
+- **Kernel**: Chromium **M159** (159.0.8154.112), official release build, dual ABI in one package (`arm64-v8a` + `armeabi-v7a`)
 - **API**: the full `android.webkit.*` surface is mirrored under `agree.webkit.*` — swap the import and existing WebView code keeps working unchanged
-- **Rendering**: hardware-accelerated, Vulkan on Android 10+ (API 29) with an automatic GL/EGL fallback for Android 8–9 (API 26–28) devices
-- **Min platform**: Android **8.0 (API 26)**
+- **Rendering**: hardware-accelerated, Vulkan on Android 10+ (API 29)
+- **Min platform**: Android **10 (API 29)**
 - **Delivery**: a **5-AAR set** — one main AAR (kernel + assets) plus 4 auxiliary resource AARs carrying the Chromium R classes (all required)
 
 # How to use agree webview
@@ -18,13 +18,13 @@ Delivery is a **5-AAR set** (the 4 aux resource AARs are required, not optional)
 
 ```
 agree.webkit.webview-v1.0.0.aar               main AAR (kernel + arm64/arm dual ABI + assets)
-agree.webkit.webview-v1.0.0.compressed.aar    main AAR, DEFLATE-compressed entries (136 MB vs 307 MB)
+agree.webkit.webview-v1.0.0.compressed.aar    main AAR, DEFLATE-compressed entries (157 MB vs 303 MB)
 agree-res-ui.aar / agree-res-content.aar /
 agree-res-android_webview.aar /
 agree-res-embedder_support.aar                     4 aux resource AARs (R classes)
 ```
 
-Use either the plain or the `compressed` main AAR — **both have identical content**, they differ only in how the zip entries are stored. The compressed one is ~57% smaller but requires `useLegacyPackaging` (see step 3).
+Use either the plain or the `compressed` main AAR — **both have identical content**, they differ only in how the zip entries are stored. The compressed one is ~48% smaller but requires `useLegacyPackaging` (see step 3).
 
 ## 2. Change the import in your source code
 
@@ -44,7 +44,7 @@ import agree.webkit.WebView;
 
 ## 3. Required build configuration
 
-The M138 kernel needs a few things from the host project that are easy to miss. Everything
+The M159 kernel needs a few things from the host project that are easy to miss. Everything
 below was found by integrating the AAR into a real app (AGP 8.x, `compileSdk 34`) and is
 still required.
 
@@ -103,7 +103,7 @@ The AAR bundles the generated proto classes (e.g.
 runtime. Those classes extend `com.google.protobuf.GeneratedMessageLite`, so the host must
 supply it.
 
-Missing it on **API 26** produces a crash that looks completely unrelated to protobuf:
+Missing it (first seen on an API 26 device) produces a crash that looks completely unrelated to protobuf:
 
 ```
 WebView.<init>(Context)
@@ -166,21 +166,22 @@ allprojects {
 | 1.15.x | 35 |
 | 1.16+ | 36 |
 
-`compileSdk 34` is the minimum viable choice for the M138 kernel. If your project already uses
-a newer `compileSdk`, only the `force` lines matter.
+`compileSdk 34` is the minimum viable choice (validated with the M138 kernel). The M159 kernel is
+built against `android-37.2`, so a newer `compileSdk` is fine; if your project already uses one,
+only the `force` lines matter.
 
 ### 3.4 Summary
 
 ```gradle
 // global.gradle (or wherever versions live)
 compileSdkVersion 34
-minSdkVersion     26   // 24 is the kernel's own floor; 26 is what we validated
+minSdkVersion     29   // = kernel BuildConfig.MIN_SDK_VERSION / .note.android.ident (Android 10)
 ```
 
 | Requirement | Minimum |
 |---|---|
 | `compileSdk` | 34 |
-| `minSdk` | 26 (= kernel `BuildConfig.MIN_SDK_VERSION` and `.note.android.ident`) |
+| `minSdk` | 29 (= kernel `BuildConfig.MIN_SDK_VERSION` and `.note.android.ident`) |
 | `androidx.core` | 1.12.0 |
 | `kotlin-stdlib` | 1.8.22 |
 | `protobuf-javalite` | 3.21.x |
@@ -191,7 +192,7 @@ minSdkVersion     26   // 24 is the kernel's own floor; 26 is what we validated
 The kernel is running if logcat shows:
 
 ```
-I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=26 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=159.0.8154.112 minSdkVersion=29 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 

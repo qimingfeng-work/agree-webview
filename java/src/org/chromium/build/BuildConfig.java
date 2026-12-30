@@ -14,9 +14,9 @@ public class BuildConfig {
     // optional for android_apk targets/base_java (ex. for cronet).
     public static int R_STRING_PRODUCT_VERSION;
     // Minimum SDK Version supported by this apk.
-    // M138 基线：与 build/config/android/config.gni 的 default_min_sdk_version = 26
-    // 以及内核 .so 的 .note.android.ident = 0x1a (26) 保持一致。
-    public static int MIN_SDK_VERSION = 26;
+    // M159 基线：与 build/config/android/config.gni 的 default_min_sdk_version = 29
+    // 以及内核 .so 的 .note.android.ident = 0x1d (29) 保持一致。
+    public static int MIN_SDK_VERSION = 29;
     // Value of android:versionCode.
     public static long VERSION_CODE = 20261111;
     public static boolean IS_BUNDLE;

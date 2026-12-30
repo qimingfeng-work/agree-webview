@@ -5,7 +5,7 @@ agree patch 跨版本移植工具
 用途
 ----
 agree 的 3 个 patch 是针对某一 Chromium 大版本（2.0.0 = M132）生成的。
-换到别的版本（如 M138）时，`git apply` 会因 hunk 上下文不匹配而失败。
+换到别的版本（如 M159）时，`git apply` 会因 hunk 上下文不匹配而失败。
 但实测这些 patch 的改动大部分是机械的包名替换：
 
     android.webkit.X  →  agree.webkit.X

@@ -62,7 +62,9 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 def group_res_zips(out_dir):
     bc = json.load(open(os.path.join(
         out_dir, "gen/android_webview/agree/webview_aar.build_config.json")))
-    # M138：write_build_config 已把字段铺平到顶层（不再是 deps_info 子对象）；兼容两种形态
+    # M138/M159：write_build_config 字段在顶层（无 deps_info 子对象）；兼容两种形态。
+    # M159 起 dist_aar 的 dependency_zips 在 webview_aar.res.build_config.json 且是
+    # *.res.sources 清单 —— 请用 make_res_aars_m159.py 包装脚本（物化成 zip 后调本脚本）。
     di = bc.get("deps_info", bc)
     zips = di["dependency_zips"]
     groups = {}

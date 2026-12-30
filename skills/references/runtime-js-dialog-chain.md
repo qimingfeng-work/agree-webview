@@ -14,7 +14,7 @@ frame->GetLocalFrameHostRemote().RunModalPromptDialog(..., &success, &result);
 `prompt()` 打开期间，渲染进程主线程（JS 线程）一直阻塞，直到浏览器回复。
 **"JS 线程卡住"是设计语义，不是 bug**；白屏 = 浏览器侧一直没回复。
 
-## 完整链路（M138）
+## 完整链路（M159）
 
 ```
 [渲染进程] RunModalPromptDialog（同步 mojo，阻塞）

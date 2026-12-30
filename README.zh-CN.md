@@ -4,10 +4,10 @@
 
 **agree webview** 是一套直接从 Chromium 源码构建的可内嵌 WebView AAR SDK。它不依赖设备的系统 WebView（其版本和行为会随 Android 版本、厂商定制、Play 服务更新而变化），而是把 Chromium 内核——`libwebviewchromium.so`——以标准 Android AAR 的形式打进宿主 App 自身。App 因此拥有一个版本固定、行为确定的引擎，在所有受支持设备上渲染表现一致。
 
-- **内核**：Chromium **M138**（138.0.7204.310），官方 release 构建，单包双 ABI（`arm64-v8a` + `armeabi-v7a`）
+- **内核**：Chromium **M159**（159.0.8154.112），官方 release 构建，单包双 ABI（`arm64-v8a` + `armeabi-v7a`）
 - **API**：完整的 `android.webkit.*` 接口镜像到 `agree.webkit.*` 下——替换 import 即可，现有 WebView 代码无需改动
-- **渲染**：硬件加速，Android 10+（API 29）走 Vulkan，Android 8–9（API 26–28）自动回退 GL/EGL
-- **最低平台**：Android **8.0（API 26）**
+- **渲染**：硬件加速，Android 10+（API 29）走 Vulkan
+- **最低平台**：Android **10（API 29）**
 - **交付形态**：**5-AAR 套件**——1 个主 AAR（内核 + assets）加 4 个携带 Chromium R 类的辅助资源 AAR（均为必需）
 
 # 如何使用 agree webview
@@ -18,13 +18,13 @@
 
 ```
 agree.webkit.webview-v1.0.0.aar               主 AAR（内核 + arm64/arm 双 ABI + assets）
-agree.webkit.webview-v1.0.0.compressed.aar    主 AAR 的 DEFLATE 压缩版（136 MB vs 307 MB）
+agree.webkit.webview-v1.0.0.compressed.aar    主 AAR 的 DEFLATE 压缩版（157 MB vs 303 MB）
 agree-res-ui.aar / agree-res-content.aar /
 agree-res-android_webview.aar /
 agree-res-embedder_support.aar                     4 个辅助资源 AAR（R 类）
 ```
 
-普通版和 `compressed` 版主 AAR 二选一即可——**两者内容完全一致**，区别仅在 zip 条目的存储方式。压缩版体积小约 57%，但需要配置 `useLegacyPackaging`（见第 3 步）。
+普通版和 `compressed` 版主 AAR 二选一即可——**两者内容完全一致**，区别仅在 zip 条目的存储方式。压缩版体积小约 48%，但需要配置 `useLegacyPackaging`（见第 3 步）。
 
 ## 2. 修改源码中的 import
 
@@ -44,7 +44,7 @@ import agree.webkit.WebView;
 
 ## 3. 必需的构建配置
 
-M138 内核对宿主工程有几个容易遗漏的要求。以下每一项都是在真实 App（AGP 8.x、`compileSdk 34`）集成中踩出来的，且至今仍然必需。
+M159 内核对宿主工程有几个容易遗漏的要求。以下每一项都是在真实 App（AGP 8.x、`compileSdk 34`）集成中踩出来的，且至今仍然必需。
 
 ### 3.1 `app/build.gradle` —— 打包配置
 
@@ -97,7 +97,7 @@ dependencies {
 AAR 自带生成的 proto 类（如
 `org.chromium.android_webview.proto.AwVariationsSeedOuterClass`），但**不带** protobuf 运行时。这些类继承自 `com.google.protobuf.GeneratedMessageLite`，所以宿主必须提供它。
 
-在 **API 26** 上缺这个依赖会触发一个看起来和 protobuf 完全无关的崩溃：
+缺这个依赖会触发一个看起来和 protobuf 完全无关的崩溃（最早在 API 26 设备上实测）：
 
 ```
 WebView.<init>(Context)
@@ -158,20 +158,20 @@ allprojects {
 | 1.15.x | 35 |
 | 1.16+ | 36 |
 
-`compileSdk 34` 是 M138 内核的最低可行选择。如果工程已经用了更高的 `compileSdk`，只需关注上面的 `force` 行。
+`compileSdk 34` 是最低可行选择（M138 内核实测）。M159 内核用 `android-37.2` 构建，工程用更高的 `compileSdk` 也可以，只需关注上面的 `force` 行。
 
 ### 3.4 汇总
 
 ```gradle
 // global.gradle（或统一管理版本的地方）
 compileSdkVersion 34
-minSdkVersion     26   // 24 是内核自身的下限；26 是我们实测验证过的下限
+minSdkVersion     29   // = 内核 BuildConfig.MIN_SDK_VERSION / .note.android.ident（Android 10）
 ```
 
 | 要求 | 最低值 |
 |---|---|
 | `compileSdk` | 34 |
-| `minSdk` | 26（= 内核 `BuildConfig.MIN_SDK_VERSION` 与 `.note.android.ident`） |
+| `minSdk` | 29（= 内核 `BuildConfig.MIN_SDK_VERSION` 与 `.note.android.ident`） |
 | `androidx.core` | 1.12.0 |
 | `kotlin-stdlib` | 1.8.22 |
 | `protobuf-javalite` | 3.21.x |
@@ -182,7 +182,7 @@ minSdkVersion     26   // 24 是内核自身的下限；26 是我们实测验证
 logcat 出现以下日志即说明内核已运行：
 
 ```
-I cr_WVCFactoryProvider: Loaded version=138.0.7204.310 minSdkVersion=26 isBundle=false ...
+I cr_WVCFactoryProvider: Loaded version=159.0.8154.112 minSdkVersion=29 isBundle=false ...
 I cr_LibraryLoader: Successfully loaded native library
 ```
 

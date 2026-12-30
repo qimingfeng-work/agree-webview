@@ -4,7 +4,7 @@
 
 AGP 只为每个 AAR 的 **manifest package** 生成一个 R 类；GN 侧 `android_resources` 的 `custom_package` 决定编译期 R 类包名。两者不一致时，代码引用的 R 包在运行期不存在 → `NoClassDefFoundError`。
 
-## M138 的具体缺口
+## M159 的具体缺口（结构与 M138 相同）
 
 | 项 | 值 |
 |---|---|

@@ -1,6 +1,6 @@
 # 文件说明
 
-本仓库是 agree 的**源码侧工程**：它不含 Chromium 源码，而是「叠加到 Chromium M138 源码树上的一组文件」。
+本仓库是 agree 的**源码侧工程**：它不含 Chromium 源码，而是「叠加到 Chromium M159 源码树上的一组文件」。
 把这些目录按约定放到 `src/android_webview/agree/` 下、再应用 `patches/`，就能用 GN 构建出可分发的 AAR。
 
 - 想知道**怎么在自己的 App 里用 AAR** → 看 [README.md](README.md)
@@ -40,7 +40,7 @@ AAR 构建的唯一入口，定义 7 个 target，`dist_aar("webview_aar")` 是�
 | `copy_snapshot_blob` | `copy` | 从 `$root_build_dir` 取 V8 快照，重命名为 `snapshot_blob_64.bin` 打进 AAR；64 位与 32 位共用同一份快照 |
 | `webkit_glue_resources` | `android_resources` | 编译 `java/res_webkit/` 下的 3 个 XML，`custom_package` 设为 `agree.webkit` |
 | `draw_fn_impl_jni_headers` | `generate_jni` | 由 `MyDrawFunctor.java` 的 `@NativeMethods` 生成 `MyDrawFunctorJni.java` |
-| `draw_fn_impl_java` | `android_library` | 编译 `MyDrawFunctor`，依赖 `//third_party/jni_zero:jni_zero_java`（M138 的 JNI 注解在这里） |
+| `draw_fn_impl_java` | `android_library` | 编译 `MyDrawFunctor`，依赖 `//third_party/jni_zero:jni_zero_java`（M159 的 JNI 注解在这里） |
 | `webkit_glue_java` | `android_library` | 编译 `java/src/` 下 57 个 Java 文件（BUILD.gn 里列 58 条，`LegacyErrorStrings.java` 被注释掉），是 AAR 的 Java 主体 |
 | `copy_webkit_java` | `java_library` | 只编 3 个「占位配置类」：`BuildConfig` / `ProductConfig` / `NativeLibraries` |
 | `webview_aar` | `dist_aar` | 汇总所有依赖打成 AAR：`.so`、`.pak`、`.bin`、资源、Java 类 |
@@ -141,7 +141,7 @@ WebView 的 Java 实现主体，56 个文件。包名从 `com.android.webview.ch
 | 文件 | 作用 | 注意事项 |
 |---|---|---|
 | `ProductConfig.java` | locales 列表 + `IS_BUNDLE` / `USE_CHROMIUM_LINKER` 开关 | 字段必须与 `build/android/java/templates/ProductConfig.template` 生成版本一致。曾因缺 `IS_BUNDLE` 导致运行期 `NoSuchFieldError`——树内生成的版本被 `jar_excluded_patterns` 排除，**编译期用生成的、运行期用本 stub**，两者字段不一致就炸 |
-| `BuildConfig.java` | `MIN_SDK_VERSION`、`VERSION_CODE`、`ENABLE_DEBUG_LOGS` 等 | `MIN_SDK_VERSION = 26`（与 M138 `default_min_sdk_version=26`、`.so` 的 `.note.android.ident=0x1a` 一致） |
+| `BuildConfig.java` | `MIN_SDK_VERSION`、`VERSION_CODE`、`ENABLE_DEBUG_LOGS` 等 | `MIN_SDK_VERSION = 29`（与 M159 `default_min_sdk_version=29`、`.so` 的 `.note.android.ident=0x1d` 一致） |
 | `NativeLibraries.java` | 需加载的 `.so` 列表与 CPU family | `LIBRARIES = {"webviewchromium"}`，加载顺序即数组顺序 |
 
 改这三个文件的任何字段后必须重新构建 AAR；只改接入方侧无效。
@@ -155,9 +155,9 @@ WebView 的渲染走 functor 机制：Java 侧拿到一张函数表，native 侧
 | 文件 | 作用 |
 |---|---|
 | `draw_functor.h` | `DrawFunctor` 抽象基类：`SetSurface` / `ResizeSurface` / `Sync` / `Draw` / `CreateContext` 等虚接口 |
-| `draw_functor.cc` | **838 行，核心实现**。含两个具体子类：`MyDrawFunctorGL`（GL/EGL 路径，API < 29）与 `MyDrawFunctorVulkan`（Vulkan 路径，API >= 29）；另有 `VkFunctorDrawHandler` / `FunctorDrawable` 辅助类 |
+| `draw_functor.cc` | **853 行，核心实现**。含两个具体子类：`MyDrawFunctorGL`（GL/EGL 路径，API < 29）与 `MyDrawFunctorVulkan`（Vulkan 路径，API >= 29）；另有 `VkFunctorDrawHandler` / `FunctorDrawable` 辅助类。M159 适配：`base::DoNothing()`、`device_queue_->GetSkiaVkMemoryAllocator()`、static 裸指针（避开 `-Wexit-time-destructors`）、末尾 `DEFINE_JNI(MyDrawFunctor)` |
 | `allocator.h` / `allocator.cc` | `FunctorData` 与 `Allocator`：管理 draw functor 的共享内存块分配 |
-| `overlays_manager.h` / `.cc` | `OverlaysManager`：管理 overlay surface（视频、WebGL 等独立合成层）。定义了 `AwDrawFn_DrawGLParams` / `AwDrawFn_DrawVkParams` 两个参数结构 |
+| `overlays_manager.h` / `.cc` | `OverlaysManager`：管理 overlay surface（视频、WebGL 等独立合成层）。定义了 `AwDrawFn_DrawGLParams` / `AwDrawFn_DrawVkParams` 两个参数结构。M159 起用 `base/android/android_info.h` 的 `android_info::sdk_int()`（`build_info.h` 已删除） |
 
 **这两个路径的分流是低版本 Android 上的关键**：Vulkan 后端要求 Vulkan 1.1，Android 10 的兼容性定义才强制 1.1；Android 7/8/9 只有 Vulkan 1.0，loader 无法初始化，必须走 GL 路径（与官方 WebView 低版本同款方案）。
 
@@ -181,11 +181,11 @@ WebView 内部用到的资源，`custom_package = agree.webkit`：
 
 ## 七、`patches/`
 
-叠加到 Chromium M138 源码树的补丁，**按序号顺序应用**。完整说明见 [patches/README.md](patches/README.md)。
+叠加到 Chromium M159 源码树的补丁，**按序号顺序应用**。完整说明见 [patches/README.md](patches/README.md)。
 
 | 文件 | 覆盖内容 |
 |---|---|
-| `001.java_port.patch` | 66 个 Java 文件：包名替换 + `WebViewDelegateWrapper` + API 26 兼容 + agree 定制 + M138 专属修复（~126 KB） |
+| `001.java_port.patch` | 65 个 Java 文件：包名替换 + `WebViewDelegateWrapper` + `VERSION_CODES` 字面量 + agree 定制 + M159 专属修复（~114 KB） |
 | `002.build_gn.patch` | 7 个文件：`android_webview/BUILD.gn`（`agree_draw_fn_native`）、4 个 `BUILD.gn` 的 `webkit_glue_java` dep、`dist_aar.py` + `rules.gni`（`--abi-mapping` 双 ABI） |
 
 应用方法：
@@ -193,7 +193,7 @@ WebView 内部用到的资源，`custom_package = agree.webkit`：
 ```bash
 cd /path/to/chromium/src
 
-# 确认处于干净的 M138 源码树
+# 确认处于干净的 M159 源码树
 git status --short          # 应为空
 
 # 逐个 check + apply
@@ -202,24 +202,24 @@ for p in ../agree-webview/patches/00*.patch; do
 done
 ```
 
-**验证**：全部应用后应为 73 个文件变更（66 Java + 5 GN + 2 其他）。
+**验证**：全部应用后应为 72 个文件变更（65 Java + 5 GN + 2 其他）。
 
 ---
 
 ## 八、`skills/`
 
-`skills/SKILL.md` + `skills/references/` + `skills/scripts/`：构建流程的 Hermes 技能（M138）。
+`skills/SKILL.md` + `skills/references/` + `skills/scripts/`：构建流程的 Hermes 技能（M159）。
 
 **这是给 AI 助手用的操作手册，不参与构建**。目录布局：
 
 ```
 skills/
 ├── SKILL.md                    # 构建全流程（sync → patch → gn gen → ninja → 打包）
-├── references/                 # 踩坑记录与专题（baseline-build.md 是 M138 基线与验收）
+├── references/                 # 踩坑记录与专题（baseline-build.md 是 M159 基线与验收）
 └── scripts/                    # 打包脚本（assemble_aar.py / make_res_aars.py / merge_aars.py …）
 ```
 
-里面的 `references/` 记录了踩过的坑：`runtime-js-dialog-chain.md`（JS dialog 调用链与 10240 截断）、`fat-multi-abi-builds.md`（双 ABI 构建）、`baseline-build.md`（M138 基线构建参数与已修编译问题）。
+里面的 `references/` 记录了踩过的坑：`runtime-js-dialog-chain.md`（JS dialog 调用链与 10240 截断）、`fat-multi-abi-builds.md`（双 ABI 构建）、`baseline-build.md`（M159 基线构建参数与已修编译问题）。
 
 ---
 
@@ -238,5 +238,5 @@ skills/
 
 ```bash
 $NDK/llvm-readelf -n libwebviewchromium.so | grep -i android.ident
-# 期望 0x18 (24)；若为 0x1a (26) 说明编译 args 没生效或缓存没清
+# 期望 0x1d (29)；若为 0x1a (26) 说明编译 args 没生效或缓存没清
 ```

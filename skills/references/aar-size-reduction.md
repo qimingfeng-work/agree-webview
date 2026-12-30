@@ -1,13 +1,13 @@
 # agree AAR 体积优化（编译与打包角度）
 
-dist_aar 产物默认全部 STORE（未压缩），AAR 体积 ≈ 各 entry 之和。实测构成（M138 双 ABI，主 AAR 238.5 MiB）：
+dist_aar 产物默认全部 STORE（未压缩），AAR 体积 ≈ 各 entry 之和。实测构成（M159 双 ABI，主 AAR 302.5 MiB = 317,288,021 B，补 assets 后）：
 
 | 部分 | 大小 | 占比 |
 |---|---|---|
-| `jni/arm64-v8a/libwebviewchromium.so` | 119.1 MiB | 50% |
-| `jni/armeabi-v7a/libwebviewchromium.so` | 67.5 MiB | 28% |
-| `classes.jar`（14566 个类，未 R8） | 41.4 MiB | 17% |
-| `assets/`（86 项） | ~9.8 MiB | 4% |
+| `jni/arm64-v8a/libwebviewchromium.so` | 190.6 MiB | 63.0% |
+| `jni/armeabi-v7a/libwebviewchromium.so` | 86.6 MiB | 28.6% |
+| `classes.jar`（11066 个类，未 R8） | 14.4 MiB | 4.8% |
+| `assets/`（330 项） | ~10.9 MiB | 3.6% |
 
 arm64 `.so` 内部：`.text` 77.9 MiB、`.eh_frame`+`.eh_frame_hdr` 21.0 MiB、`.rodata` 8.7 MiB、`.rela.dyn` 3.8 MiB。arm32 对应 `.text` 50.8 MiB、`.ARM.exidx` 3.3 MiB。`.so` 已 strip（无 `.debug_*`/`.symtab`，只有 `.dynsym`），体积大头是代码与 unwind 表。
 
@@ -28,16 +28,16 @@ arm64 `.so` 内部：`.text` 77.9 MiB、`.eh_frame`+`.eh_frame_hdr` 21.0 MiB、`
 
 | entry | 现在 | DEFLATE 后 | 省 |
 |---|---|---|---|
-| `classes.jar` | 41.4 MiB | 7.8 MiB | 33.6 MiB（14%） |
-| arm64 `.so` | 119.1 MiB | 46.1 MiB | 73.0 MiB |
-| arm32 `.so` | 67.5 MiB | 37.2 MiB | 30.3 MiB |
+| `classes.jar` | 14.4 MiB | 12.2 MiB | 2.2 MiB |
+| arm64 `.so` | 190.6 MiB | 82.6 MiB | 108.0 MiB |
+| arm32 `.so` | 86.6 MiB | 51.1 MiB | 35.5 MiB |
 
 - **classes.jar 压缩无副作用**（AGP 集成时重新 dex），立即可做。
-- **`.so` 压缩有硬约束**：APK 内 .so 压缩后，宿主必须设 `android:extractNativeLibs="true"`（或 AGP `androidResources { useLegacyPackaging true }`），否则系统直接 mmap APK 内 .so 会失败。minSdk 24 下两种加载方式都可行，但要在交付说明里写清楚。
+- **`.so` 压缩有硬约束**：APK 内 .so 压缩后，宿主必须设 `android:extractNativeLibs="true"`（或 AGP `androidResources { useLegacyPackaging true }`），否则系统直接 mmap APK 内 .so 会失败。minSdk 29 下 `.so` 压缩后必须 extractNativeLibs=true / useLegacyPackaging true（当前压缩版 AAR 157 MB），要在交付说明里写清楚。
 - **assets/*.pak|bin 必须保持 STORE**（mmap 加载），别压。
 - 用 `scripts/recompress_aar.py` 执行（只压 `.so`/`.jar`/`.dex`，其余保持原压缩方式）。
 
 ## 其他
 
-- 只出 arm64：省 67.5 MiB（28%），失去 32 位支持。
+- 只出 arm64：省 86.6 MiB（28.6%），失去 32 位支持。
 - `classes.jar` 做 R8：dist_aar 模板**不跑 R8**（只把 `proguard.txt` 随包给宿主），14566 个类原样进 AAR；加 `dist_dex` 步骤预计省 25-30 MiB。

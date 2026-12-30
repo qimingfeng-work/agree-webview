@@ -57,7 +57,7 @@ def target_cpu(out_dir):
 def snapshot_assets(out_dir, cpu):
     """Per-ABI v8 snapshot entries [(src, dst), ...].
 
-    M138 单 out 双 ABI（target_cpu=arm64 + secondary arm）下，32 位进程读的
+    M159 单 out 双 ABI（target_cpu=arm64 + secondary arm）下，32 位进程读的
     assets/snapshot_blob_32.bin 必须从 secondary toolchain 目录
     （out/<out>/android_clang_arm/snapshot_blob.bin）取——64 位快照不能改名冒充。
     Context snapshot 只在 use_v8_context_snapshot 打开时存在（arm32 恒关）。"""

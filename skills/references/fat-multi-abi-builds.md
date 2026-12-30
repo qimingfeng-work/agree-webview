@@ -31,7 +31,7 @@ With a 64-bit target_cpu, `system_webview_apk` aliases to the `_32_64` fat targe
 
 `build/android/gyp/dist_aar.py` requires `--abi` and drops every native lib into `jni/<abi>/`; it has no secondary-ABI option (that is android_apk-only). To ship a fat AAR:
 
-### Implemented variant: `--abi-mapping` (single build, single AAR, M138 verified)
+### Implemented variant: `--abi-mapping` (single build, single AAR, M138/M159 verified)
 
 Instead of two builds + merge, teach `dist_aar.py` per-library ABIs. Add
 `--abi-mapping` (a GN list of `"path/lib.so=abi-name"` entries; libraries not

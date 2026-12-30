@@ -60,7 +60,7 @@ android_library("draw_fn_impl_java") {
     "java/src/agree/webkit/MyDrawFunctor.java"
   ]
   srcjar_deps = [ ":draw_fn_impl_jni_headers" ]
-  # M138 的 @JNINamespace/@NativeMethods 注解在 //third_party/jni_zero:jni_zero_java。
+  # M159 的 @JNINamespace/@NativeMethods 注解在 //third_party/jni_zero:jni_zero_java。
   deps = [
     "//base:base_java",
     "//build/android:build_java",

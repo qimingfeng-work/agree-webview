@@ -8,7 +8,7 @@
 
 - **行数标注** → `wc -l <file>`。实测遇到过全部文件同时差 ±1 的系统性偏差（17 处行数全比 `wc -l` 多 1）；一处对不上就**全部重算**，别只修一个。文件是否以换行结尾用 `tail -c1 <file> | xxd -p` 确认（0a = 有）
 - **文件/目录计数** → `find <dir> -type f | sort` 后数。注意 Java 总数可能被拆到多个 target（`webkit_glue_java` 57 个 + `copy_webkit_java` 3 个），对账按 BUILD.gn 的 sources 块而不是目录总行数
-- **patch 覆盖断言**（如 M138："73 个文件变更 = 66 Java + 5 GN + 2 其他"）：
+- **patch 覆盖断言**（如 M159："72 个文件变更 = 65 Java + 5 GN + 2 其他"）：
   ```bash
   for p in patches/0*.patch; do echo "$p: $(grep -c '^diff --git' $p)"; done   # 每 patch 文件数，求和
   grep -h '^diff --git' patches/0*.patch | sed 's|^diff --git a/||; s| b/.*||' | sort | uniq -c  # 跨 patch 重复
@@ -23,7 +23,7 @@
 ## 改名流程（例：webkit_AndroidManifest.xml → AndroidManifest.xml）
 
 1. **先全仓 grep 引用**：`grep -rn '<旧名>' . --include='*'`（排除 .git 输出）
-2. **构建侧文件名几乎不硬编码**：dist_aar 模板的 `android_manifest` 是 GN 变量（rules.gni），dist_aar.py 走 `--android-manifest` CLI 参数，patch/脚本极少写死文件名——先查构建树模板确认（`grep -n manifest /home/agree/chromium138/src/build/config/android/rules.gni /home/agree/chromium138/src/build/android/gyp/dist_aar.py`），确认后改名**不需要动 patch**
+2. **构建侧文件名几乎不硬编码**：dist_aar 模板的 `android_manifest` 是 GN 变量（rules.gni），dist_aar.py 走 `--android-manifest` CLI 参数，patch/脚本极少写死文件名——先查构建树模板确认（`grep -n manifest /home/agree/chromium159/src/build/config/android/rules.gni /home/agree/chromium159/src/build/android/gyp/dist_aar.py`），确认后改名**不需要动 patch**
 3. `git mv` 旧名 新名；更新 BUILD.gn 里的引用 + FILES.md
 4. **同步技能文档**：live skill（/home/agree/agree-webview/skills/）的 SKILL.md 与 references/*.md 里同样 grep 旧名并替换（示例命令、拷贝清单），顺带清掉同清单里已删除文件的残留引用（如 assets/）
 5. **残留检查**：`grep -rn '<旧名>' . --include='*' | grep -v '^\.git'` 应为空

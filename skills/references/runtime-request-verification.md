@@ -21,7 +21,7 @@ Your access request has been forbidden, and you have not used AgreeWebview to ac
 `<script src>` / `<link>` / `fetch` / `XHR` 这些**子资源请求不继承** `loadUrl` 的 headers。
 
 - 系统 WebView 会为子资源自动补 `X-Requested-With`（Android WebView 的历史行为）→ 系统内核分支一切正常；
-- agree M138 内核实测**不会**为子资源补这个 header。
+- agree M159 内核实测**不会**为子资源补这个 header。
 
 > 内核侧为什么丢失这个行为未深究（推测与改包名后 AOSP 的自动补头逻辑未生效有关）。
 > 结论只依赖实测：**agree 内核的子资源请求不带 `x-requested-with`**。

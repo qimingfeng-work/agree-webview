@@ -1,81 +1,113 @@
-# M138 基线构建（patches/ 两个 patch + 单 out 双 ABI）
+# M159 基线构建（patches/ 两个 patch + 单 out 双 ABI）
 
-面向 **Chromium 138.0.7204.310**、Android 8 API 26（`default_min_sdk_version=26`，内核 `.note.android.ident=0x1a`）。本文件是 M138 的基线与验收清单；
-通用流程（sync、assets、资源 AAR）见 SKILL.md 主体。M119 的旧 patch 已从仓库移除，
-下文的「M119」仅作差异对照。
+面向 **Chromium 159.0.8154.112**、Android 10 API 29（`default_min_sdk_version=29`，内核 `.note.android.ident=0x1d`）。
+本文件是 M159 的基线与验收清单；通用流程（sync、assets、资源 AAR）见 SKILL.md 主体。
+M138 的旧 patch 已从仓库移除，下文的「M138」仅作差异对照。
 
 ## patch 集与预期结果
 
-- `patches/001.java_port.patch`：**66 个 Java 文件**
+- `patches/001.java_port.patch`：**65 个 Java 文件**（+429 / −387）
   - 包名替换 `android.webkit.*` → `agree.webkit.*`（按 agree 仓库 `java/src/agree/webkit/` 的类名清单，只换有 agree 对应物的类）
-  - `WebViewDelegate` → `android.webkit.WebViewDelegateWrapper`（glue 层 13 个文件，含 `WebViewChromiumFactoryProviderFor{O,OMR1,P,Q,R,S,T}`）
-  - `Build.VERSION_CODES.{O,O_MR1,P,Q,R,S,TIRAMISU,VANILLA_ICE_CREAM,BAKLAVA}` → 整数字面量（26/27/28/29/30/31/33/35/36）
-  - `CompatChanges`（API 31+）降级：`(SDK_INT >= 33) ? CompatChanges.isChangeEnabled(...) : targetSdkVersion >= 33` → `targetSdkVersion >= 33`，并删 `import android.app.compat.CompatChanges`
-  - agree 定制：`WebViewChromium`（WebSettings 默认值、`MyDrawFnAccess`、`InternalAccessAdapter` 转发、注释掉 `onWebViewClientUpdated` + `ApiImplementationLogger` 两处）、`WebViewChromiumAwInit`（`MyDrawFunctor` 初始化、注释 `R.onResourcesLoaded`）、`WebViewChromiumFactoryProvider`（宿主 packageInfo 查法、去掉 `getStartupTimestamps`）
-  - M138 专属：`setTextClassifier(Object)`（agree `WebViewProvider` 签名是 Object）、去掉 `autofill`/`onProvideAutofillVirtualStructure` 的 `@Override`
-- `patches/002.build_gn.patch`：**7 个文件**
+  - `WebViewDelegate` → `android.webkit.WebViewDelegateWrapper`（glue 层）
+  - `Build.VERSION_CODES.*` → 整数字面量（26/27/28/29/30/31/33/35/36 等）
+  - `CompatChanges`（API 31+）降级为 `targetSdkVersion >= 33`
+  - agree 定制：`WebViewChromium`（WebSettings 默认值、`MyDrawFnAccess`、`InternalAccessAdapter` 转发）、
+    `WebViewChromiumAwInit`（`MyDrawFunctor` 初始化、`R.onResourcesLoaded` 注释）、
+    `WebViewChromiumFactoryProvider`（宿主 packageInfo 查法）
+  - M159 专属：见下表「M159 适配要点」
+- `patches/002.build_gn.patch`：**7 个文件**（+93 / −9）
   - `android_webview/BUILD.gn`：`source_set("agree_draw_fn_native")` + `remove_uncalled_jni = false`
   - `glue/BUILD.gn`、`support_library/BUILD.gn`、`support_library/boundary_interfaces/BUILD.gn`、`support_library/callback/BUILD.gn`：加 `//android_webview/agree:webkit_glue_java` dep
   - `build/android/gyp/dist_aar.py` + `build/config/android/rules.gni`：`--abi-mapping`（双 ABI 单 AAR）
-- 应用后 `git status --short | wc -l` = **73**（66 Java + 5 GN + dist_aar.py + rules.gni），约 +529 / −426 行
+- 两个 patch 合计 **72 个文件**（65 Java + 5 GN + `dist_aar.py` + `rules.gni`），+522 / −396 行
 
-## 与 M119 patch 的差异（为什么 M119 patch 直接套不上）
+## 与 M138 patch 的差异（为什么 M138 的两个 patch 直接套不上）
 
-实测 M119 patch 在 M138 树上 `git apply --check`：只有 `004.callback_java` 通过，其余 5 个全失配
-（001 有 85 处错误、002 6 处、003 2 处、005 2 处、006 4 处）。
+M159 重构了 glue 与 draw_fn 原生层，M138 的 001 大量 hunk 失配、002 锚点失效：
 
-| 差异点 | M119 | M138 |
+| 差异点 | M138 | M159 |
 |---|---|---|
-| `GlueApiHelperForO.java` | 存在（被 001 改 3 个 hunk） | **已删**，只剩 `GlueApiHelperFor{OMR1,P,Q,R}` |
-| glue 文件数 | 46 | 58（新增 `ApiImplementationLogger`、`ProfileStore`、`SharedStatics`、`WebViewCachedFlags`、`PrefetchParams` 等） |
-| `WebViewChromium.setWebViewClient` | `client` 直接传入 | 多 `mAwContents.onWebViewClientUpdated(client)` 与 `ApiImplementationLogger.logWebViewClientImplementation(client)`，两处形参是 `android.webkit.WebViewClient` → 与 `agree.webkit.WebViewClient` 类型不兼容，必须注释 |
-| `setTextClassifier` | `TextClassifier` 形参 | agree `WebViewProvider` 接口是 `Object`，形参改 `Object` + 强转（同 006 patch 的修法） |
-| `VERSION_CODES` 新常量 | 到 `S`(31) | 多了 `TIRAMISU`(33)、`VANILLA_ICE_CREAM`(35)、`BAKLAVA`(36) |
-| `WebViewChromiumAwInit` 暗色模式 | `BuildInfo.isAtLeastT() ? CompatChanges… : targetsAtLeastT()` | `(SDK_INT >= 33) ? CompatChanges… : targetSdkVersion >= 33` |
-| `SharedWebViewContentsClientAdapter.onPageCommitVisible` | `ApiHelperForM.onPageCommitVisible(...)`（需 006 patch） | 已是直接调用，无需修 |
-| boundary 接口 | 8 个带 `android.webkit.*` | 13 个（新增 `WebViewBuilderBoundaryInterface` 等 5 个，且新增文件也 import `android.webkit.*`） |
-| `android_webview/java/src` | 无 | 无；但 `SupportLibWebViewBuilderAdapter.java` 是 M138 新文件，也要改名 |
+| `WebViewChromiumAwInit` | 本地 `startChromium` / `initPlatSupportLibrary` 流程 | 上游删掉旧方法，改 `StartupController.triggerAndWaitForChromiumStarted(StartupCallSite)` + `SharedStatics` / `ProfileStore`，整文件重写（~152 行） |
+| 上游 `WebViewDelegate` | 改 `WebViewDelegateWrapper` 即可 | 多个上游接口收 `android.webkit.WebViewDelegate`，agree 侧只有 Wrapper → `AconfigFlaggedApiDelegate.isNativeWebViewZygoteEnabled(delegate)` 直接 `false`；`getSelectionActionMenuClient()` → `null`；`getStartupTimestamps()` 上游无此方法 → `startupTimestamps = null` |
+| `AwContents` | `mAwContents` | 改名 `AwWebContent`；`setTextClassifier(TextClassifier)`、`createPrintDocumentAdapter(String)` |
+| draw fn 函数表 | `AconfigFlaggedApiDelegate`/自有 factory | `StartupDelegateImpl.getDrawFnFunctionTable()` → `MyDrawFunctor`；`WebViewChromium/*` 保留 `MyDrawFnAccess` + 自有 draw functor factory |
+| `setTextClassifier` | `Object` 形参 + 强转 | 保留 `Object` 形参（agree `WebViewProvider` 接口），内部 `mAwWebContent.setTextClassifier((TextClassifier) textClassifier)` |
+| `CompatQuirks` | 用 `WebSettings.ENABLE_USER_AGENT_REDUCTION` 等常量 | agree 副本无这些常量 → 对应 quirk 直接 `true` |
+| draw_fn 原生层 | Skia/Vulkan API 迁移（`CreateSkiaVulkanMemoryAllocator` 等） | `base/android/build_info.h` → `base/android/android_info.h` + `android_info::sdk_int()`；static `unique_ptr` 改裸指针（`-Werror,-Wexit-time-destructors`）；`base::DoNothingAs` → `base::DoNothing()`；`gpu::CreateSkiaVulkanMemoryAllocator` 删除 → `device_queue_->GetSkiaVkMemoryAllocator()`；末尾必须 `DEFINE_JNI(MyDrawFunctor)` |
+| build_config | 字段在顶层（含 `dependency_zips` / `extra_package_names`） | 拆成 `webview_aar.build_config.json`（dex/assets）、`.res.build_config.json`（`dependency_zips` + `dependency_zip_overlays`，是未编译 `*.res.sources` 清单）、`.rtxt.build_config.json`；无 `extra_package_names` |
+| 编译/打包工具 | build-tools 36.0.0 / android-36 | build-tools 37.0.0 / **android-37.2**；compile_resources 用 CIPD aapt2（SDK 的 aapt2 不认 `-Othroughput`） |
 
-## 验收分三层（同 M119 纪律）
+## M159 适配要点（均已并入 001 / 002 / 仓库源码）
+
+- `WebViewChromiumAwInit` 重写为 `StartupController` / `StartupCallSite` 版本
+- `StartupDelegateImpl` / `FactoryStartupTimings` / `WebViewContentsClientAdapter` / `SharedWebViewContentsClientAdapter`
+  的 `WebViewDelegate` 字段/构造参数改为 `WebViewDelegateWrapper`
+- `WebViewContentsClientAdapter` / `SharedWebViewContentsClientAdapter` import 换 `agree.webkit.*`；
+  `SupportLibWebChromeClientAdapter`（support_library/callback）import 换 `agree.webkit.*`
+- `WebViewChromiumFactoryProvider.initialize(WebViewDelegateWrapper)`；`WebViewChromiumFactoryProviderForQ/R/S/T` 构造参数 Wrapper
+- `WebViewChromium.setTextClassifier(Object)` + 强转；`createPrintDocumentAdapter` 走 `mAwWebContent`
+- `GlueApiHelperForQ` / `PacProcessorImpl` / `SafeBrowsingResponseAdapter` / `TracingControllerAdapter` /
+  `WebViewRenderProcessAdapter` / `WebViewRenderProcessClientAdapter` / `WebkitToSharedGlueConverter`：
+  去掉 `@RequiresApi(N)` 与多余 `import android.os.Build`；`WebkitToSharedGlueConverter` 补 `import android.os.Looper`
+- agree Java 层修 3 个 unchecked 警告（`WebViewDelegateWrapper` / `UrlInterceptRegistry` / `WebViewFactory`），
+  否则 `--warnings-as-errors` 编译失败
+- `draw_fn` 原生层（`java/src/draw_fn/`，不属于 001）：见上表最后一行
+
+## 验收分三层
 
 1. **gn gen**：`PATH=/usr/local/bin:$PATH ./buildtools/linux64/gn gen out/Default --args='target_os="android" target_cpu="arm64" is_debug=false is_official_build=true chrome_pgo_phase=0 use_gio=false clang_use_default_sample_profile=false'`
-   - **M138 必须加 `clang_use_default_sample_profile=false`**：M138 的 `build/config/compiler/BUILD.gn` 在 `is_official_build + chrome_pgo_phase=0` 下会尝试下载 `chrome/android/profiles/afdo.prof`（PGO/AFDO profile），拉不到树里不存在 → ninja 报 `afdo.prof, needed by ... missing and no known rule`。关掉默认 profile 即可。
-   - 用 `./buildtools/linux64/gn`，不用 depot_tools 的 gn；PATH 放 `/usr/local/bin` 确保 python3 是 3.11（3.14 会让 `jinja_template.py` 的 argparse help 字符串炸）
-2. **javac**：`./third_party/ninja/ninja -C out/Default -j8 android_webview/glue:glue_java__compile_java android_webview/support_library:support_lib_glue_java__compile_java android_webview/support_library/boundary_interfaces:boundary_interface_java__compile_java android_webview/support_library/callback:callback_java__compile_java android_webview/agree:webkit_glue_java__compile_java android_webview/agree:draw_fn_impl_java__compile_java android_webview/agree:copy_webkit_java__compile_java`
-3. **ninja 全量**：`webview_aar`（M138 实测 101,424 edge；双 ABI 链接 + dist_aar 约 10 小时）
-4. **打包后验收**（M138 实测值）：assets 87 项（含 `snapshot_blob_64.bin` + `snapshot_blob_32.bin`）；R.txt 2716 行（array/layout 67 条）；四个辅助 AAR 的 res = 180/104/100/97 项；主 AAR 307 MB（含 assets），压缩版 136 MB
+   - 必须加 `clang_use_default_sample_profile=false`（M138 起）：否则 ninja 报 `afdo.prof missing`
+   - `agree/BUILD.gn` 的 `copy_snapshot_blob` 必须依赖 `//v8:run_mksnapshot_default`（M159 仓库已带）
+   - 用 `./buildtools/linux64/gn`；PATH 放 `/usr/local/bin` 确保 python3 是 3.11
+   - 成功输出：`Done. Made 92310 targets from 4799 files in 19923ms`
+2. **javac**：7 个 target 全过（见 SKILL.md 步骤 2）
+3. **ninja 全量**：`android_webview/agree:webview_aar`（M159 实测 **111,849** edge；8 核/15 GB 上 `-j10`
+   有效构建约 24 小时，两次 ThinLTO 链接各 5.5–6 小时，`ld.lld` 峰值 RSS ~13 GB）
+4. **打包后验收**（M159 实测值）：assets **330** 项（324 个 `stored-locales`，含 `snapshot_blob_64.bin` + `snapshot_blob_32.bin`）；
+   R.txt **2982** 行（array/layout **73** 条）；四个辅助 AAR 的 res = 446/348/355/346 项、R.txt = 896/81/45/61 行；
+   主 AAR **303 MB**（317,288,021 B，含 assets），压缩版 **157 MB**；`.note.android.ident` = `0x1d`(29)
 
-## M138 实测过的坑
+## M159 实测过的坑
 
-- **`MyDrawFunctor.java` 的注解包改了**：M138 的 `@JNINamespace` / `@NativeMethods` 在 `org.jni_zero.*`，不是 M119 的 `org.chromium.base.annotations.*`。仓库 `java/src/agree/webkit/MyDrawFunctor.java` 已改成 `org.jni_zero`；仓库 `BUILD.gn` 的 deps 也从 M119 三件套（`//base:jni_java`、`//third_party/jni_zero:test_mocker_java`）换成 `//third_party/jni_zero:jni_zero_java`。
-- **`mk` 的 `api24` 兼容仍要**：`VERSION_CODES` 常量换成字面量后，`@RequiresApi(Build.VERSION_CODES.X)` 注解参数也要换（同 M119）。
-- **不能在已 patch 的树上重复跑 `m138_gen.py`**：它是「按锚点一次性重放」的脚本，重复跑会因锚点已改而报 ANCHOR MISS。要重来必须 `git checkout -- .` 回干净树。
-- **`android_webview/agree/` 是拷贝的**，不在 git 里（untracked），所以 `git checkout -- .` 不会动它；重跑前 `rm -rf android_webview/agree` 再拷。
+- **`MyDrawFunctor` 注解包**：仍是 `org.jni_zero.*`（M138 起）；仓库 `BUILD.gn` dep 用 `//third_party/jni_zero:jni_zero_java`
+- **构建时的 `awk`/grep 统计**：构建日志 append，重跑后旧错误仍在，别用 `grep -c 'error:'` 直接判失败
+- **`make_res_aars.py` 在 M159 上 KeyError**：用 `make_res_aars_m159.py` 包装脚本（物化 `*.res.sources` → zip）
+- **compile_resources 的 zips**：`*.res.sources` → `obj/<dir>/<name>.resources.zip`（优先 `*.compiled.resources.zip`）；
+  overlays 必须传；aapt2 用 `third_party/android_build_tools/aapt2/cipd/aapt2`
+- **不能在已 patch 的树上重复 `git apply`**：`git checkout -- .` 回干净树；`android_webview/agree/` 是 untracked，需手动 `rm -rf`
+- **sync 缺 node_modules / esbuild**：`gclient sync --nohooks`；`cipd ensure -root third_party/esbuild ...`（走代理）
+- **sync 后空仓库**：M159 sync 实测有 8 个 dep 仓库为空，单独 `git checkout -f FETCH_HEAD` 补齐
 
 ## 目录布局（两处拷贝）
 
 1. 仓库整体 → `src/android_webview/agree/`（`BUILD.gn`、`java/`、`AndroidManifest.xml`、`proguard.flags`）
    - `draw_functor.cc` 的 `#include` 写死 `"android_webview/agree/java/src/draw_fn/xxx.h"`，JNI 头写死 `"android_webview/agree/draw_fn_impl_jni_headers/MyDrawFunctor_jni.h"`
-   - 仓库的 `java/src/org/chromium/android_webview/ProductConfig.java` / `org/chromium/build/BuildConfig.java` 会被一起拷过去：`webkit_glue_java` 的 sources 显式列了它们，M138 树内没有（agree 的 AAR 场景需要，保留在 `android_webview/agree/` 下）
+   - 仓库的 `java/src/org/chromium/android_webview/ProductConfig.java` / `org/chromium/build/BuildConfig.java` 会被一起拷过去：`webkit_glue_java` 的 sources 显式列了它们
 2. `java/res_webkit/` → `src/android_webview/java/`（`layout/js_prompt.xml`、`layout/webview_find.xml`、`menu/webview_find.xml`）
 
-## M138 的「agree」与 M119 不同的两个点（别照抄 M119 的解决方案）
+## 与旧版不同的两个点（别照抄旧方案）
 
-- **不用 `//android_webview:webkit_glue_java` 这个 label**：M138 的 agree target 在 `//android_webview/agree:webkit_glue_java`（M119 是 `//android_webview:...`，因为 agree 目录位置不同）。deps 都按 `//android_webview/agree:` 写。
-- **skia dep 用 `//skia`**：M138 树里也是 `//skia`（不是 `//third_party/skia`）。
+- **不用 `//android_webview:webkit_glue_java` 这个 label**：agree target 在 `//android_webview/agree:webkit_glue_java`。deps 都按 `//android_webview/agree:` 写。
+- **skia dep 用 `//skia`**：不是 `//third_party/skia`。
 
-## 已修编译问题清单（M138 实测，均已并入 001/002）
+## 已修编译问题清单（M159 实测，均已并入 001/002/仓库源码）
 
 | # | 症状 | 修复 |
 |---|---|---|
-| 1 | `org.chromium.base.annotations.NativeMethods` symbol not found | `MyDrawFunctor.java` 改 `org.jni_zero.*`；`BUILD.gn` dep 改 `jni_zero_java` |
-| 2 | `agree.webkit.WebViewClient cannot be converted to android.webkit.WebViewClient`（`mAwContents.onWebViewClientUpdated`） | 注释掉该调用与两处 `ApiImplementationLogger.log*Implementation` |
-| 3 | `method does not override ...` on `setTextClassifier` | 形参改 `Object` + 强转（agree `WebViewProvider` 签名） |
-| 4 | `method does not override ...` on `autofill` / `onProvideAutofillVirtualStructure` | 去掉 `@Override` |
-| 5 | `boundary_interface_java` 缺 `agree.webkit.*` | boundary_interfaces/BUILD.gn dep 加 `webkit_glue_java` |
-| 6 | `callback_java` 缺 `agree.webkit.*` | callback/BUILD.gn dep 加 `webkit_glue_java` |
-| 7 | `glue_java` 缺 `agree.webkit.*` | glue/BUILD.gn dep 加 `webkit_glue_java` |
-| 8 | `afdo.prof missing` | args 加 `clang_use_default_sample_profile=false` |
-| 9 | `TypeError: %i format: a real number is required, not dict`（jinja_template.py） | `PATH=/usr/local/bin:$PATH` 用 python3.11 |
-| 10 | `gpu/vulkan/init/gr_vk_memory_allocator_impl.h file not found`（draw_functor.cc） | M138 的 Skia/Vulkan API 换了：include 改 `gpu/vulkan/skia_vk_memory_allocator_impl.h` / `gpu/ganesh/*` / `gpu/vulkan/{VulkanBackendContext,VulkanExtensions}.h`，`GrVkBackendContext`→`skgpu::VulkanBackendContext`，`CreateGrVkMemoryAllocator`→`CreateSkiaVulkanMemoryAllocator`，`GrDirectContext::MakeVulkan`→`GrDirectContexts::MakeVulkan`，`GrBackendSemaphore::initVulkan`→`GrBackendSemaphores::MakeVk`，`MutableTextureState()`→`MutableTextureStates::MakeVulkan`；并加 `#ifdef UNSAFE_BUFFERS_BUILD #pragma allow_unsafe_buffers`（`rgbaToArgb` 裸下标被 `-Wunsafe-buffer-usage -Werror` 拦）。仓库 `java/src/draw_fn/draw_functor.cc` 已改好 |
-| 11 | `webview_aar.build_config.json` 取 `deps_info` 报 KeyError | M138 `write_build_config` 把字段铺在顶层（无 `deps_info`），脚本 make_res_aars.py / rebuild_res.py 用 `bc.get("deps_info", bc)` 兼容 |
+| 1 | `WebViewChromiumFactoryProvider.java:356 invalid method declaration` / `:1132 class, interface, enum expected` | 冲突块残留多余 `}`；按括号深度核对结构，别只改报错行 |
+| 2 | `StartupDelegateImpl.java:160: incompatible types: WebViewDelegateWrapper cannot be converted to WebViewDelegate` | `shouldForceNativeSandboxedServices()` 改 `return false;`，删 `AconfigFlaggedApiDelegate` import |
+| 3 | `WebViewContentsClientAdapter.java:161/491: agree.webkit.WebView cannot be converted to android.webkit.*` | support_library 侧 `SupportLibWebChromeClientAdapter` import 改 `agree.webkit.*`；两张 adapter 的 import 整份改名 |
+| 4 | `AconfigFlaggedApiDelegate.isNativeWebViewZygoteEnabled(WebViewDelegate)` 类型不兼容 | 直接 `false`；`getSelectionActionMenuClient()` → `null`；`getStartupTimestamps()` → 无此方法 |
+| 5 | `setTextClassifier` @Override 失败 | 形参改 `Object` + 强转 `(TextClassifier)`，调 `mAwWebContent.setTextClassifier(...)` |
+| 6 | `boundary_interface_java` / `callback_java` / `glue_java` 缺 `agree.webkit.*` | 各自 BUILD.gn dep 加 `webkit_glue_java`（002） |
+| 7 | `afdo.prof missing` | args 加 `clang_use_default_sample_profile=false` |
+| 8 | `TypeError: %i format: a real number is required, not dict` | PATH 前置 `/usr/local/bin`（python3.11） |
+| 9 | `gn gen` 报 `snapshot_blob.bin is listed as an input ... not generated by any dependencies` | `agree/BUILD.gn` 的 `copy_snapshot_blob` 加 `//v8:run_mksnapshot_default` |
+| 10 | `overlays_manager.cc: base/android/build_info.h file not found` | 改 `#include "base/android/android_info.h"`，`base::android::android_info::sdk_int()` / `SDK_VERSION_S` |
+| 11 | `draw_functor.cc: -Wexit-time-destructors`（static unique_ptr） | 改裸指针 + `.release()` / `new` |
+| 12 | `draw_functor.cc: no member named 'DoNothingAs'` | 改 `base::DoNothing()` + `#include "base/functional/callback_helpers.h"` |
+| 13 | `draw_functor.cc: no member named 'CreateSkiaVulkanMemoryAllocator'` | 改 `device_queue_->GetSkiaVkMemoryAllocator()` |
+| 14 | `YouForgotToCallMacro_DEFINE_JNI_MyDrawFunctor` / `JNI_MyDrawFunctor_*` unused function | 文件末尾（namespace 外）加 `DEFINE_JNI(MyDrawFunctor)` |
+| 15 | 编译到 `devtools-frontend/node_modules/@types/filesystem` 缺失 | `gclient sync --nohooks` |
+| 16 | 编译到 `devtools-frontend/src/third_party/esbuild/esbuild` 缺失 | `cipd ensure -root third_party/esbuild -ensure-file <file>`（`infra/3pp/tools/esbuild/linux-amd64 version:3@0.28.2.chromium.2`，走代理） |
+| 17 | `compile_resources.py` KeyError / `uncompiled XML` / `attr/colorControlActivated not found` / `unknown option '-Othroughput'` | 见 SKILL.md 步骤 5（映射 res.sources + overlays + CIPD aapt2） |

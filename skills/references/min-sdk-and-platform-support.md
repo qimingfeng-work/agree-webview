@@ -4,18 +4,18 @@
 
 ## Chromium 版本号怎么读（选基线的前提）
 
-Chromium 版本号是 4 段 `MAJOR.MINOR.BUILD.PATCH`（M138 基线 = `138.0.7204.310`）：
+Chromium 版本号是 4 段 `MAJOR.MINOR.BUILD.PATCH`（M159 基线 = `159.0.8154.112`）：
 
 | 段 | 值 | 含义 |
 |---|---|---|
-| MAJOR | 119 | 主版本（milestone），即"M138"；与 Chrome 稳定版同步，每 ~4 周递增 |
+| MAJOR | 159 | 主版本（milestone），即"M159"；与 Chrome 稳定版同步，每 ~4 周递增 |
 | MINOR | 0 | Chromium 恒为 0（Chrome 用它做小版本，Chromium 不用） |
-| BUILD | 6045 | 分支点：从 trunk 的哪个位置切出；随 trunk 推进单调递增，同一 milestone 内不变 |
-| PATCH | 214 | 该分支内的发布序号，单调递增 |
+| BUILD | 8154 | 分支点：从 trunk 的哪个位置切出；随 trunk 推进单调递增，同一 milestone 内不变 |
+| PATCH | 112 | 该分支内的发布序号，单调递增 |
 
-- **BUILD+PATCH 唯一确定一份代码**（官方："The BUILD and PATCH numbers together are the canonical representation of what code is in a given release"）；`6045.214` 是最短无歧义构建名。
+- **BUILD+PATCH 唯一确定一份代码**（官方："The BUILD and PATCH numbers together are the canonical representation of what code is in a given release"）；`8154.112` 是最短无歧义构建名。
 - **BUILD 号越大代码越新**（trunk 单调推进），build 180 一定比 build 177 新。
-- 选基线时：**MAJOR 决定功能/API 水平**（M138 vs M130 差别巨大），PATCH 只差安全补丁；同 BUILD 内 PATCH 越大越新。
+- 选基线时：**MAJOR 决定功能/API 水平**（M159 vs M130 差别巨大），PATCH 只差安全补丁；同 BUILD 内 PATCH 越大越新。
 
 用户若指出"问题是 AOSP 导入的那批 Java 代码"，先把两批**不同的** Java 代码分清，它们的可行性与修法完全不同：
 
@@ -37,7 +37,7 @@ Chromium 版本号是 4 段 `MAJOR.MINOR.BUILD.PATCH`（M138 基线 = `138.0.720
 
 关键源码事实（以 M132 为例，换大版本时重新 grep 确认）：
 
-- `build/config/android/config.gni`：`min_supported_sdk_version = 21`；`default_min_sdk_version = 26`。即**默认值 26 但可下调，编译下限是 21**。
+- `build/config/android/config.gni`：M159 是 `min_supported_sdk_version = 23`、`default_min_sdk_version = 29`（Android 10）。即**默认值 29 但可下调，编译下限是 23**。
 - `build/config/android/rules.gni`：`_MIN_SDK_VERSION` 宏由 `default_min_sdk_version` 注入，**全树可见**；改它 = blast radius 是整棵树。
 - `android_webview/BUILD.gn`：`min_sdk_version = default_min_sdk_version`（跟默认走，无需单独覆盖）。
 - agree 的 `dist_aar("webview_aar")` 里 `android_sdk_version = 35` 是 **compileSdk**，与 minSdk 无关，不要动它。
@@ -127,8 +127,8 @@ gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_official
 ```
 
 - 必加的就是 `default_min_sdk_version=24`（Android 7.0）；`android_static_analysis="off"` 在 official 构建下本就是默认（`config.gni: if (is_official_build) android_static_analysis = "off"`），可省。
-- **`android32/64_ndk_api_level` 没有独立开关，它们就是 `= default_min_sdk_version` 的别名**（`config.gni:198/201`），只在两处例外覆盖：`default_min_sdk_version < 21` 时 64 位被抬到 21、`riscv64` 被抬到 35。所以**先 grep 基线自身的默认值再决定是否传参**——M138 的 `default_min_sdk_version` 实测是 **26**（`min_supported_sdk_version = 21`），所以想支持 Android 7 必须显式传 `default_min_sdk_version=24` 并 `gn clean` 重编（本仓库当前没做，交付基线 = 26）。
-- **已有预编译 `.so` 的 `.note.android.ident` 是 26 而基线默认是 24 时，说明上次构建的 `args.gn` 里显式覆盖过**，不是源码默认如此：去 `out/<dir>/args.gn` grep `ndk_api_level` / `min_sdk` 删掉覆盖，再 `gn clean` 重编即可，别去改 `config.gni`。
+- **`android32/64_ndk_api_level` 没有独立开关，它们就是 `= default_min_sdk_version` 的别名**（`config.gni:198/201`），只在两处例外覆盖：`default_min_sdk_version < 21` 时 64 位被抬到 21、`riscv64` 被抬到 35。所以**先 grep 基线自身的默认值再决定是否传参**——M159 的 `default_min_sdk_version` 实测是 **29**（`min_supported_sdk_version = 23`）；想支持 Android 8 必须显式传 `default_min_sdk_version=26` 并 `gn clean` 重编（本仓库当前没做，交付基线 = 29）。
+- **已有预编译 `.so` 的 `.note.android.ident` 与基线默认值不一致时，说明上次构建的 `args.gn` 里显式覆盖过**，不是源码默认如此：去 `out/<dir>/args.gn` grep `ndk_api_level` / `min_sdk`，删掉覆盖，再 `gn clean` 重编即可，别去改 `config.gni`。
 - 改后必须做 blast-radius 检查：`ninja -C out/<dir> -n webview_aar | tail -3` 的 edge 数就是失效规模；再扫未定义符号确认没用 24+ 才有的 API：`nm -D --undefined-only libwebviewchromium.so | head`。
 - **只改 min_sdk 参数时要 `gn clean`（或删 out 目录），增量缓存不会因配置变化自动失效**：`libapp.so` 式的陈旧产物复用会让新 .so 仍然打着旧的 API level 烙印，症状是「改了参数、读了配置都对、`readelf` 还是旧值」。重编后第一件事就是 `readelf -x .note.android.ident` 复核。
 
@@ -136,20 +136,20 @@ gn gen out/AarRelease --args='target_os="android" target_cpu="arm64" is_official
 
 若 `readelf`/实测表明内核用了 24+ 符号（libc++、`pthread_getname_np`、`std::filesystem` 之类）或 libc++ 在低 API 上跑不起来，gn 参数救不了，只能降基线：
 
-- **M138 是官方最后一个完整支持 Android 7 的 WebView 大版本**（Chrome/WebView 支持窗口）。各版本 `default_min_sdk_version` 实测（`curl "https://chromium.googlesource.com/chromium/src/+/refs/tags/<版本>/build/config/android/config.gni?format=TEXT" | base64 -d | grep -A1 default_min_sdk_version`）：
+- **官方支持窗口**：Chrome/WebView 对 Android 8/9 的支持到 M138 为止（M139 起要求 Android 10+，即 API 29）。各版本 `default_min_sdk_version` 实测（`curl "https://chromium.googlesource.com/chromium/src/+/refs/tags/<版本>/build/config/android/config.gni?format=TEXT" | base64 -d | grep -A1 default_min_sdk_version`）：
 
   | 版本 | default_min_sdk_version | 对应系统 |
   |---|---|---|
-  | **M138** | **26**（实测 `build/config/android/config.gni:76`） | Android 8.0 ✅ 本仓库基线 |
+  | **M159** | **29**（实测 `build/config/android/config.gni:63`，`min_supported_sdk_version=23`） | Android 10 ✅ 本仓库基线 |
+  | **M138** | **26**（实测 `build/config/android/config.gni:76`） | Android 8.0（最后一个支持 Android 8/9 的大版本） |
   | M120 | 26 | Android 8.0（**M120 起放弃 Android 7**） |
   | M124 / M128 / M129 | 26 | Android 8.0 |
   | M130 / M132 / M133 | 26 | Android 8.0 |
-  | M140 | 29 | Android 10 |
   | master | 29（Chrome）/ **24**（`is_cronet_build`） | — |
 
   所以"用更高版本兼容 Android 7"默认不可行——M120+ 官方门槛已是 26。真要下探只能反向移植（改 `default_min_sdk_version` + 补 bionic 缺失符号 shim + Java 层 `SDK_INT` 门控），U4/X5 走的就是这条路（U4 用 Chromium 100 基线支持 API 19+，自研 glue 层 + 动态下发内核），代价是一个内核团队数年的持续投入。
 - **换基线不是"降 minSdk 参数"**：同一大版本里改 `default_min_sdk_version` 只是改 NDK 链接下限，M132 的默认值 26 已经覆盖 Android 8；要真正下探到 Android 7 或绕开新版本的 native 路径，只能换大版本。
-- **目标 API 的 minSdk 事实必须逐版本 grep 核实，不能凭记忆**：各版本的 `default_min_sdk_version` 不同（M138=26，M126 之前是 24 区间），且随版本演进会变。核实方法：
+- **目标 API 的 minSdk 事实必须逐版本 grep 核实，不能凭记忆**：各版本的 `default_min_sdk_version` 不同（M159=29、M138=26，M126 之前是 24 区间），且随版本演进会变。核实方法：
 
   ```bash
   curl -sS "https://chromium.googlesource.com/chromium/src/+/refs/tags/<版本>/build/config/android/config.gni?format=TEXT" | base64 -d | grep -n default_min_sdk_version
@@ -196,8 +196,8 @@ agree 2.0.0 实测：001 support_library = 21 文件 / 21 hunk；002 glue = 45 �
 
 | 方案 | 工期 | 成本 | 成功概率 |
 |---|---|---|---|
-| M138 + 移植（macOS 主机） | 不可行 | — | **0**（官方不支持，依赖拉取即失败） |
-| M132/M138 + 移植（Linux 云主机） | 4-6 天 | 低 | 70-80% |
+| M159 + 移植（macOS 主机） | 不可行 | — | **0**（官方不支持，依赖拉取即失败） |
+| M132/M138/M159 + 移植（Linux 云主机） | 4-6 天 | 低 | 70-80% |
 | 问 patchset 作者要低版本 AAR | 1-2 天 | 0 | 取决于作者 |
 | 现有 AAR + `default_min_sdk_version=24` 重编（Linux） | 4-5 天 | 低 | 待实测 |
 
@@ -442,7 +442,7 @@ Java 层修完后若仍崩在 native，用下列手段定位，不要靠猜。**
 
    若系统 WebView 停留在 Chrome 55 这类老版本，它走的是与 M138 完全不同的渲染架构，"系统 WebView 正常" 不构成 GLES 3.1 够用的证据——此时 A/B 不成立，需另找对照（如另一台 GLES 3.1 且系统 WebView 为现代版本的同级设备）。
 
-   **Chromium Android 从未把 GLES 3.2 / Vulkan 设为硬门槛**：GLES2 回退路径在 M138 仍存在（Chrome 仅在桌面平台移除 OpenGL 支持）。所以"哪个 Chromium 版本支持 OpenGL ES 3.1"是个伪问题——答案是"没有版本对此设限"。回答版本能力类问题前读源码与设备日志，别依赖网页搜索（检索结果对这类门槛问题普遍没有权威结论）。
+   **Chromium Android 从未把 GLES 3.2 / Vulkan 设为硬门槛**：GLES2 回退路径在 M159 仍存在（Chrome 仅在桌面平台移除 OpenGL 支持）。所以"哪个 Chromium 版本支持 OpenGL ES 3.1"是个伪问题——答案是"没有版本对此设限"。回答版本能力类问题前读源码与设备日志，别依赖网页搜索（检索结果对这类门槛问题普遍没有权威结论）。
 
 **官方支持窗口**：Chrome/WebView 对 Android 8/9 的支持到 **M138** 为止（M139 起要求 Android 10+）。M132 在官方窗口内，理论上应能在 Android 8 上跑；若 native 初始化就 CHECK 失败，更可能是构建配置不一致（`.note` 写 26 但实际用高 API 头文件编）或该版本未在 Android 8 上测过，而不是"官方不支持"。
 
@@ -476,7 +476,7 @@ iOS 没有"minSdk"概念，等价物是 **Deployment Target**（Xcode → Target
 
 ## Pitfalls
 
-- AAR 的 manifest 不写 minSdk → "AAR 不支持低版本" 的直觉是错的；但**"AAR 一定支持低版本"同样是错的**——AAR 的 Java 层有自己的门槛常量（`BuildConfig.MIN_SDK_VERSION`，AGP 从它合成 `<uses-sdk>`），实测 M138 AAR 该值就是 24。先查 App 的 minSdk 与 AAR 的 `BuildConfig`，再看 `.so` 的 ident 段，三者各回答一个不同问题。
+- AAR 的 manifest 不写 minSdk → "AAR 不支持低版本" 的直觉是错的；但**"AAR 一定支持低版本"同样是错的**——AAR 的 Java 层有自己的门槛常量（`BuildConfig.MIN_SDK_VERSION`，AGP 从它合成 `<uses-sdk>`），实测 M159 AAR 该值是 29（M138 是 26）。先查 App 的 minSdk 与 AAR 的 `BuildConfig`，再看 `.so` 的 ident 段，三者各回答一个不同问题。
 - **`.note.android.ident` 不是安装门槛**：它记的是 NDK 链接 api level，与 `BuildConfig.MIN_SDK_VERSION` 来源不同、可能不一致。拿它回答「这个 AAR 支不支持 Android 7」会答错（实测 .note=26 而 BuildConfig=24）。
 - **`javap -constants` 读不出 `BuildConfig.MIN_SDK_VERSION`**：值在 `<clinit>` 里 `putstatic` 赋值，必须 `javap -p -c` 反编译静态初始化块看 `bipush` 的值。包名前缀随内核版本变化（`org.chromium.build` / `org.chromium.android_crwebview`），取不到 class 就是前缀猜错了。
 - **别把"只验目标 API 编译通过"当成交付标准**：改动会同时影响高低两端，必须跑 D8 的跨 API 循环（同一份源码 24→35 全绿、class 数一致）。

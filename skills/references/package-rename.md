@@ -1,6 +1,6 @@
-# 改 API 包名 / dist_aar target 名的完整文件面（M138 实测）
+# 改 API 包名 / dist_aar target 名的完整文件面（M159 实测）
 
-用户要求改 agree 的 API 包（宿主 App import 的那个包，如 `agree.webkit`）或 `webview_aar` target 名时，按本文执行。全链路实测于 2026-11 的 `org.chromium.android_agree.webkit → agree.webkit` 改名（M119 时期记录，路径/文件名以 M138 现仓库为准）。
+用户要求改 agree 的 API 包（宿主 App import 的那个包，如 `agree.webkit`）或 `webview_aar` target 名时，按本文执行。全链路实测于 2026-11 的 `org.chromium.android_agree.webkit → agree.webkit` 改名（M119 时期记录，路径/文件名以 M159 现仓库为准）。
 
 ## 改包名：必须同步的文件面（全量清单）
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 56 个 Java 文件（`java/src/<包路径>/`） | `package` 声明行全部替换；显式跨类 import 仅 6 处（`WebView.java`→MyDrawFunctor；`UrlInterceptHandler.java`/`UrlInterceptRegistry.java`→CacheManager.CacheResult；`WebViewProvider.java` 3 个 WebView 嵌套类） | R 引用是同包解析（JsDialogHelper/FindActionModeCallback 的 R import 是注释掉的），无需显式改；目录 `git mv` 镜像新包路径 |
 | `BUILD.gn` | `webkit_glue_resources` 的 `custom_package`、`webkit_glue_java` 的 `resources_package`（R 类包，必须与代码同包）、57 条 sources 路径前缀、`MyDrawFunctor.java` 路径（generate_jni/draw_fn_impl_java） | AAR 输出文件名由 `output` 变量决定，与包名无关，可不动 |
-| `patches/001.java_port.patch` / `patches/002.build_gn.patch` | M138 只有两个 patch：001（66 个 Java 文件，含全部包名替换）；002（5 个 BUILD.gn + dist_aar.py + rules.gni，含 `custom_package`） | M119 的六段式（003~006）已删除。**patch 列表不是只有 001**——002 的 `custom_package` 漏改会让资源 R 类包与代码分家 |
+| `patches/001.java_port.patch` / `patches/002.build_gn.patch` | M159 只有两个 patch：001（65 个 Java 文件，含全部包名替换）；002（5 个 BUILD.gn + dist_aar.py + rules.gni，含 `custom_package`） | 旧版的六段式（003~006）已删除。**patch 列表不是只有 001**——002 的 `custom_package` 漏改会让资源 R 类包与代码分家 |
 | `AndroidManifest.xml` | `package="..."` 属性改为新包基名 | AGP 对 AAR manifest package 基本忽略，但保持一致 |
 | `proguard.flags` | **无需改**（实测只 keep glue 类 + `org.chromium.build.BuildConfig`，不引用 API 包） | 先 grep 确认再跳过 |
 | 文档 | README（import 示例 + 包镜像说明）、FILES.md、patches/README.md | |
